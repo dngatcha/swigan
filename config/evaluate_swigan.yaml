@@ -5,7 +5,7 @@ dataset:
 model:
   # The checkpoint's directory must also hold the train_config.yaml and the
   # train_dataset_statistics.npz saved by the training.
-  checkpoint_path: "/home/didier/Downloads/swigan_15M_params.ckpt"
+  checkpoint_path: "/path/to/model.ckpt"
 
 evaluation:
   num_trajectories: 100
