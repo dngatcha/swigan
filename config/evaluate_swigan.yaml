@@ -13,5 +13,14 @@ evaluation:
   batch_size: 64
   seed: 0
   interval_quantiles: [0.05, 0.95]
+  # Quantiles across the trajectories, of the domain-mean SWI and of the fan charts.
   domain_mean_quantiles: [0.05, 0.25, 0.5, 0.75, 0.95]
   output_directory: "evaluation"
+
+figures:
+  # Saved in the figures directory of the output directory.
+  save: true
+  format: "png"
+  # The [row, column] of the pixel of the rollout fan chart. null picks a pixel of the
+  # mask at random with the seed.
+  pixel: null
