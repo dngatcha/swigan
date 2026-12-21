@@ -14,9 +14,9 @@ class MiniBatchDiscrimination(nn.Module):
 
         Args:
         ----
-            in_features: number of input features
-            out_features: number of kernels (output features)
-            kernel_dims: dimension for each kernel
+            in_features: Number of input channels.
+            out_features: Number of kernels (output channels).
+            kernel_dims: Dimension of each kernel.
 
         """
         super().__init__()
@@ -31,7 +31,12 @@ class MiniBatchDiscrimination(nn.Module):
 
         Args:
         ----
-            x: Input tensor of shape (batch_size, channels, H, W).
+            x: Input tensor of shape (batch_size, in_features, H, W).
+
+        Returns:
+        -------
+            The input concatenated with the minibatch features, of shape
+            (batch_size, in_features + out_features, H, W).
 
         """
         batch_size = x.size(0)

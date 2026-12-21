@@ -21,7 +21,28 @@ def dataframe_to_rasters(
     x_dim_col: str = "x",
     y_dim_col: str = "y",
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Extract the maps and the timestamps from the input dataset."""
+    """Extract the maps and the timestamps from the input dataset.
+
+    The months with missing pixels are skipped. The rows of the maps follow the
+    ascending order of the y coordinates.
+
+    Args:
+    ----
+        input_df: The dataset, with a row per pixel and month, and the "year", "month"
+            and "mask" columns.
+        target_cols: The column of the target variable.
+        input_cols: The columns of the input features.
+        height: The height of the maps.
+        width: The width of the maps.
+        x_dim_col: The column of the x coordinates.
+        y_dim_col: The column of the y coordinates.
+
+    Returns:
+    -------
+        The feature maps of shape (T, C, H, W), the target maps of shape (T, 1, H, W),
+        the month indices (0 to 11) of shape (T, 1), and the mask of shape (1, H, W).
+
+    """
     months = sorted(input_df["month"].unique())
     years = sorted(input_df["year"].unique())
     input_df = input_df.sort_values(["year", "month", y_dim_col, x_dim_col])
@@ -60,7 +81,20 @@ def fill_all_missing_pixels(
 ) -> pd.DataFrame:
     """Fill missing (x, y) combinations for all (year, month) in the dataframe.
 
-    Adds rows with `fill_value` for all columns not in ['x', 'y', 'year', 'month'].
+    Adds rows with `fill_value` for all the columns other than the coordinates, the
+    year and the month.
+
+    Args:
+    ----
+        input_df: The dataset, with a row per pixel and month.
+        y_dim_col: The column of the y coordinates.
+        x_dim_col: The column of the x coordinates.
+        fill_value: The value of the added rows.
+
+    Returns:
+    -------
+        The filled dataset, sorted by year, month, y and x.
+
     """
     # Get unique x and y positions
     unique_x = input_df["x"].unique()

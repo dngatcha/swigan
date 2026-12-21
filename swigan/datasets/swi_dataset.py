@@ -6,9 +6,10 @@ from torch.utils.data import Dataset
 
 
 class SWIDataset(Dataset):
-    """The dataset for the training the SWIGAN UNet variant.
+    """The dataset for the training of the SWIGAN.
 
-    Concatenates the input_maps to the target_values at each input step.
+    Each sample predicts the SWI map of a month from the feature maps of that month,
+    concatenated with the SWI maps of the previous months.
     """
 
     def __init__(
@@ -23,12 +24,12 @@ class SWIDataset(Dataset):
 
         Args:
         ----
-            maps_feats: The input maps.
-            target_maps: The maps to predict.
-            mask: A 2D boolean mask representing the region of interest.
+            maps_feats: The feature maps of each month. Of shape (T, C, H, W).
+            target_maps: The SWI maps to predict. Of shape (T, 1, H, W).
+            mask: A boolean mask representing the region of interest.
                 Of shape (1, H, W).
-            timestamps: The time vectors corresponding to each map.
-            num_input_steps: Number of input timesteps for the data generator.
+            timestamps: The month index (0 to 11) of each map. Of shape (T, 1).
+            num_input_steps: Number of previous SWI maps given as inputs.
 
         """
         self.num_input_steps = num_input_steps
@@ -42,7 +43,8 @@ class SWIDataset(Dataset):
     def __len__(self) -> int:
         """Size of the dataset.
 
-        Since a sequence of 'num_input_maps' is sent to the model,
+        The first 'num_input_steps' months have no sample, as they lack previous
+        SWI maps.
         """
         return len(self.samples)
 
@@ -85,34 +87,35 @@ def build_train_val_test_datasets(
     val_ratio: float,
     num_input_steps: int,
 ) -> tuple[dict[str, SWIDataset], dict[str, np.ndarray]]:
-    """Build the train validation and test datasets.
+    """Build the train, validation and test datasets.
+
+    The months are split in chronological order. The maps are standardized with
+    the mean and the std of the pixels of the mask of the training months, and
+    set to 0 outside of the mask.
 
     Args:
     ----
-        input_maps: The input rasters.
-        target_maps: The output rasters with the target variable as channels.
-        timesteps: The time vectors containing the indices of the months.
-        mask: A boolean mask representing the region of interest.
+        input_maps: The feature maps. Of shape (T, C, H, W).
+        target_maps: The SWI maps. Of shape (T, 1, H, W).
+        timesteps: The month index (0 to 11) of each map. Of shape (T, 1).
+        mask: A boolean mask representing the region of interest. Of shape (1, H, W).
         train_ratio: Ratio of training split.
         val_ratio: Ratio of the validation split.
-        num_input_steps: Number of timesteps to consider as input.
-            Used for training, validation and test datasets.
-        num_output_steps_train: Number of output timesteps in the training dataset.
-        num_output_steps_val: Number of output timesteps in the validation and test dataset.
+        num_input_steps: Number of previous SWI maps given as inputs.
 
     Returns:
     -------
         Two dictionaries:
-            The first one containing Train, validation and test datasets, with keys
-            "train", "val", "test.
-            The second one containing standardization metrics for the feature maps and
-            the target maps.
+            The first one containing the train, validation and test datasets, with keys
+            "train", "val", "test".
+            The second one containing the standardization statistics of the feature
+            maps and the target maps.
 
     """
     if train_ratio + val_ratio > 1.0:
         raise ValueError(
             "Please provide 'train_ratio' and 'val_ratio' such that "
-            "train_ratio + val_ratio < 1.0."
+            "train_ratio + val_ratio <= 1.0."
         )
     train_length = int(train_ratio * len(input_maps))
     val_length = int(val_ratio * len(input_maps))
@@ -139,8 +142,7 @@ def build_train_val_test_datasets(
         timesteps[train_length + val_length :],
     )
 
-    # Standardize train data
-    # First let's remove the mask
+    # Standardize the feature maps over the pixels of the mask
     maps_train_without_mask = np.where(mask.squeeze(), maps_train, np.nan)
     maps_val_without_mask = np.where(mask.squeeze(), maps_val, np.nan)
     maps_test_without_mask = np.where(mask.squeeze(), maps_test, np.nan)
@@ -157,7 +159,7 @@ def build_train_val_test_datasets(
     maps_val = np.where(mask.squeeze(), maps_val, 0.0)
     maps_test = np.where(mask.squeeze(), maps_test, 0.0)
 
-    # # Standardize target data
+    # Standardize the target maps
     targets_train_without_mask = np.where(mask.squeeze(), targets_train, np.nan)
     targets_val_without_mask = np.where(mask.squeeze(), targets_val, np.nan)
     targets_test_without_mask = np.where(mask.squeeze(), targets_test, np.nan)

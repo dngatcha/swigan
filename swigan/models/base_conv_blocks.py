@@ -17,8 +17,8 @@ def single_conv_block(
 ) -> nn.Module:
     """Single convolutional building block.
 
-    A single 2D convolutional building block with normalization,
-    dropout and leakyrelu activation.
+    A 2D convolution followed by the normalization, the LeakyReLU activation
+    and the dropout.
 
     Args:
     ----
@@ -26,12 +26,12 @@ def single_conv_block(
         out_channels: Number of output channels.
         kernel_size: Kernel size for the convolution.
         normalization: The type of normalization to apply.
-            If None, no normalization is applied. Supported normalization are
-            "instancenorm" for InstanceNorm2D, "batchnorm" for BatchNorm2D.
+            If None, no normalization is applied. Supported normalizations are
+            "instancenorm" for InstanceNorm2d, "batchnorm" for BatchNorm2d.
         dropout: Dropout rate.
         stride: Stride of the convolutions.
         padding: Padding to add.
-        activation: Whether to use LeakyReLu activation with 0.2 negative slope.
+        activation: Whether to use the LeakyReLU activation with a 0.2 negative slope.
 
     Returns:
     -------
@@ -76,11 +76,11 @@ def single_discriminator_conv_block(
 ) -> nn.Module:
     """Single convolutional building block for the discriminator.
 
-    Applies spectral normalization to avoid mregularize the Discriminator.
+    Applies spectral normalization to the convolution to regularize the critic.
     See https://arxiv.org/abs/1802.05957 .
 
-    A single 2D convolutional building block with normalization,
-    dropout and leakyrelu activation.
+    A 2D convolution followed by the normalization, the LeakyReLU activation
+    and the dropout.
 
     Args:
     ----
@@ -88,12 +88,12 @@ def single_discriminator_conv_block(
         out_channels: Number of output channels.
         kernel_size: Kernel size for the convolution.
         normalization: The type of normalization to apply.
-            If None, no normalization is applied. Supported normalization are
-            "instancenorm" for InstanceNorm2D, "batchnorm" for BatchNorm2D.
+            If None, no normalization is applied. Supported normalizations are
+            "instancenorm" for InstanceNorm2d, "batchnorm" for BatchNorm2d.
         dropout: Dropout rate.
         stride: Stride of the convolutions.
         padding: Padding to add.
-        activation: Whether to use LeakyReLu activation with 0.2 negative slope.
+        activation: Whether to use the LeakyReLU activation with a 0.2 negative slope.
 
     Returns:
     -------

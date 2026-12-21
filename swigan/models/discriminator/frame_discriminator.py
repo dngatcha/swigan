@@ -57,12 +57,13 @@ class FrameDiscriminator(nn.Module):
 
         Args:
         ----
-            inputs: The input frames. Must be of shape
-                (batch_size, seq_len, channels, height, width).
+            inputs: The output of the base critic. Of shape
+                (batch_size, input_channels, 5, 6).
 
         Returns:
         -------
-            A tensor of shape (batch_size, seq_len, 1)
+            A tuple with the score of each map, of shape (batch_size, 1), and the
+            outputs of the hidden blocks, used for feature matching.
 
         """
         features = []

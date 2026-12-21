@@ -1,4 +1,4 @@
-"""Encoder for the UNET SWIGAN variant."""
+"""Module containing the encoder of the UNet generator."""
 
 from __future__ import annotations
 
@@ -14,9 +14,10 @@ from swigan.models.utils import glorot_init
 
 
 class UNetEncoderBlock(nn.Module):
-    """A single upscale decoding block.
+    """A single encoding block, which keeps the resolution.
 
-    Uses skip connections, transpose convolutions and scSE attention modules.
+    Two convolutions with noise injection, then scSE attention and stochastic depth,
+    added to a 1x1 convolution projection of the input.
     """
 
     def __init__(
@@ -34,9 +35,9 @@ class UNetEncoderBlock(nn.Module):
             in_channels: Number of input channels.
             out_channels: The number of output channels.
             dropout: Dropout rate.
-            normalization: normalization: The type of normalization to apply.
-                If None, no normalization is applied. Supported normalization are
-                "instancenorm" for InstanceNorm2D, "batchnorm" for BatchNorm2D.
+            normalization: The type of normalization to apply.
+                If None, no normalization is applied. Supported normalizations are
+                "instancenorm" for InstanceNorm2d, "batchnorm" for BatchNorm2d.
             prob: Survival probability for stochastic depth.
 
         """
@@ -79,7 +80,7 @@ class UNetEncoderBlock(nn.Module):
 
         Returns:
         -------
-            A Tensor of shape (batch_size, out_channels, 2 * height, 2 * width).
+            A Tensor of shape (batch_size, out_channels, height, width).
 
         """
         noise = torch.randn(
@@ -100,7 +101,10 @@ class UNetEncoderBlock(nn.Module):
 
 
 class UNetFrameEncoder(nn.Module):
-    """The frame encoder applied to each map individually."""
+    """The encoder of the UNet generator.
+
+    Each encoder block is followed by a stride 2 convolution that halves the resolution.
+    """
 
     def __init__(
         self,
@@ -115,11 +119,11 @@ class UNetFrameEncoder(nn.Module):
         Args:
         ----
             in_channels: Number of input channels.
-            out_channels: Number of output_channels.
+            out_channels: The output channels of each encoder block.
             dropout: Dropout rate.
-            normalization: normalization: The type of normalization to apply.
-                If None, no normalization is applied. Supported normalization are
-                "instancenorm" for InstanceNorm2D, "batchnorm" for BatchNorm2d.
+            normalization: The type of normalization to apply.
+                If None, no normalization is applied. Supported normalizations are
+                "instancenorm" for InstanceNorm2d, "batchnorm" for BatchNorm2d.
             apply_center_block: Whether to apply the center block at the end of the encoding.
 
         """
@@ -170,12 +174,14 @@ class UNetFrameEncoder(nn.Module):
 
         Args:
         ----
-            inputs: Input tensor. Should be of size
-                (batch_size, channels, height, width)
+            inputs: Input tensor. Should be of shape
+                (batch_size, in_channels, height, width).
 
         Returns:
         -------
-            A Tensor of shape (batch_size, out_channels)
+            The outputs of the encoder blocks, from the highest resolution to the
+            lowest, used as skip connections, then the downsampled output of the last
+            block, passed through the center block if it's applied.
 
         """
         out = inputs

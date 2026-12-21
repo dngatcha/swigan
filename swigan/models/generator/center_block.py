@@ -1,4 +1,4 @@
-"""Contains the modules for the image encoder."""
+"""Module containing the center block of the UNet encoder."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from swigan.models.base_conv_blocks import single_conv_block
 
 
 class CenterBlock(nn.Sequential):
-    """Center convolutional block to apply at the end of the unet downsampling stage."""
+    """Center convolutional block to apply at the end of the UNet downsampling stage."""
 
     def __init__(
         self,
@@ -17,16 +17,16 @@ class CenterBlock(nn.Sequential):
         dropout: float,
         normalization: str | None,
     ) -> None:
-        """Initialize the class.
+        """Initialize the module.
 
         Args:
         ----
             in_channels: Number of input channels.
-            out_channels: Number of output_channels.
+            out_channels: Number of output channels.
             dropout: Dropout rate.
-            normalization: normalization: The type of normalization to apply.
-                If None, no normalization is applied. Supported normalization are
-                "instancenorm" for InstanceNorm2D, "batchnorm" for BatchNorm2D.
+            normalization: The type of normalization to apply.
+                If None, no normalization is applied. Supported normalizations are
+                "instancenorm" for InstanceNorm2d, "batchnorm" for BatchNorm2d.
 
         """
         conv1 = single_conv_block(

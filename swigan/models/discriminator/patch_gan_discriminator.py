@@ -1,4 +1,4 @@
-"""Module containing the patchGAN discriminator."""
+"""Module containing the PatchGAN discriminator."""
 
 from __future__ import annotations
 
@@ -10,7 +10,10 @@ from swigan.models.utils import glorot_init
 
 
 class PatchGANDiscriminator(nn.Module):
-    """The patchGAN discriminator. Patches of (5, 6) are considered."""
+    """The PatchGAN discriminator.
+
+    Scores a 4x5 grid of overlapping patches of the 5x6 output of the base critic.
+    """
 
     def __init__(self, input_channels: int) -> None:
         """Initialize the input parameters.
@@ -49,15 +52,17 @@ class PatchGANDiscriminator(nn.Module):
 
         Args:
         ----
-            inputs: Input tensor of shape (batch_size, seq_len, channels, height, width).
+            inputs: The output of the base critic. Of shape
+                (batch_size, input_channels, 5, 6).
 
         Returns:
         -------
-            A tensor of shape (batch_size, seq_len, 1).
+            A tuple with the patch scores, of shape (batch_size, 1, 4, 5), and the
+            output of the hidden block, used for feature matching.
 
         """
         features = []
         out = self.conv(inputs)
         features.append(out)
-        out = self.final_conv(out)  # (B, 64, 4, 5)
+        out = self.final_conv(out)  # (B, 1, 4, 5)
         return out, features
