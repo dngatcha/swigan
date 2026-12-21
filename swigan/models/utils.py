@@ -17,9 +17,34 @@ class ModelFlavour(Enum):
     respectively the encoder and decoder channels.
     """
 
-    Small: tuple[Channels, Channels] = ([8, 16, 32, 64], [64, 32, 16, 8])
-    Medium: tuple[Channels, Channels] = ([16, 32, 64, 128], [128, 64, 32, 16])
-    Large: tuple[Channels, Channels] = ([32, 64, 128, 256], [256, 128, 64, 32])
+    Small: tuple[Channels, Channels] = ([32, 32, 64, 64, 128], [128, 64, 64, 32, 32])
+    Medium: tuple[Channels, Channels] = ([64, 128, 256, 256, 256], [256, 256, 256, 128, 64])
+    Large: tuple[Channels, Channels] = ([128, 128, 256, 256, 512], [512, 256, 256, 128, 128])
+
+    @classmethod
+    def from_name(cls, name: str) -> ModelFlavour:
+        """Get a flavour from its name, ignoring case (e.g. "medium").
+
+        Raises:
+        ------
+            ValueError: If no flavour has this name.
+
+        """
+        for flavour in cls:
+            if flavour.name.lower() == name.lower():
+                return flavour
+        valid_names = ", ".join(flavour.name.lower() for flavour in cls)
+        raise ValueError(f"Unknown model flavour '{name}'. Expected one of: {valid_names}.")
+
+    @property
+    def encoder_channels(self) -> Channels:
+        """The output channels of the encoder blocks."""
+        return list(self.value[0])
+
+    @property
+    def decoder_channels(self) -> Channels:
+        """The output channels of the decoder blocks."""
+        return list(self.value[1])
 
 
 def glorot_init(m: nn.Module) -> None:

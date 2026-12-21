@@ -29,8 +29,8 @@ train:
   input_steps: 8
   num_epochs: 1500
   noise_dim: 32
-  encoder_channels: [64, 128, 256, 256, 256]
-  decoder_channels: [256, 256, 256, 128, 64]
+  # Encoder/decoder channels preset: "small", "medium" or "large" (see swigan.models.utils.ModelFlavour).
+  model_flavour: "medium"
   timestamps_dim: 5
   spatial_dropout: 0.
   apply_center_block: true
