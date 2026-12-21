@@ -120,6 +120,9 @@ def main(cfg: DictConfig) -> None:
     mean_value, std_value = model.statistics["feats_mean"], model.statistics["feats_std"]
     feature_maps = (feature_maps - mean_value) / std_value
     feature_maps = np.where(mask.squeeze(), feature_maps, 0.0)
+    targets_mean, targets_std = model.statistics["targets_mean"], model.statistics["targets_std"]
+    starting_target_maps = (starting_target_maps - targets_mean.squeeze()) / targets_std.squeeze()
+    starting_target_maps = np.where(mask.squeeze(), starting_target_maps, 0.0)
 
     # Compute the trajectories
     z = torch.randn(model_cfg["num_trajectories"], model.hparams.z_dim) * model_cfg["noise_std"]
@@ -130,7 +133,6 @@ def main(cfg: DictConfig) -> None:
     ).float()
     timestamps_tensor = torch.tensor(timestamps.squeeze(), device=device).long()
     mask_tensor = torch.tensor(mask, device=device).float()
-    targets_mean, targets_std = model.statistics["targets_mean"], model.statistics["targets_std"]
 
     trajectories = []
     batch_size = model_cfg["num_trajectories_per_batch"]
