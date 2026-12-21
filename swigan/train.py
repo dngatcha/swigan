@@ -19,7 +19,7 @@ from torch.utils.data import DataLoader
 from swigan.datasets.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
 from swigan.datasets.swi_dataset import build_train_val_test_datasets
 from swigan.engines.callbacks import RandomTimeStepMapCallback
-from swigan.engines.swigan_lit import TTTSWIGAN
+from swigan.engines.swigan_lit import SWIGAN
 from swigan.models.utils import ModelFlavour
 
 logger = logging.getLogger(__file__)
@@ -123,11 +123,11 @@ def main(cfg: DictConfig) -> None:
     logger.info("Instantiating the model...")
     if train_cfg["checkpoint_path"]:
         # Resume from checkpoint
-        model = TTTSWIGAN.load_from_checkpoint(
+        model = SWIGAN.load_from_checkpoint(
             train_cfg["checkpoint_path"], loss_fn=train_cfg["loss_fn"]
         )
     else:
-        model = TTTSWIGAN(
+        model = SWIGAN(
             input_channels=len(feature_columns) + train_cfg["input_steps"],
             output_channels=1,
             input_map_dims=[map_height, map_width],
