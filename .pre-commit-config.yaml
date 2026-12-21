@@ -2,6 +2,7 @@ default_language_version:
   python: python3.12
 exclude: ".*/notebooks/"
 default_stages: [pre-commit]
+default_install_hook_types: [pre-commit, commit-msg]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.6.0
@@ -60,3 +61,10 @@ repos:
     hooks:
       - id: ruff-format
         name: ruff-format (python)
+
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        name: conventional commit message
+        stages: [commit-msg]
