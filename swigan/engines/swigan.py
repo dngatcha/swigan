@@ -18,7 +18,7 @@ from swigan.models.discriminator.patch_gan_discriminator import PatchGANDiscrimi
 from swigan.models.generator.unet_generator import UNetGenerator
 
 
-class TTTSWIGAN(LightningModule):
+class SWIGAN(LightningModule):
     """Lightning module for training the GAN.
 
     The model is trained with a Wasserstein loss with gradient penalty.

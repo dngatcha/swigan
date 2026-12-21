@@ -12,7 +12,7 @@ from omegaconf import DictConfig, OmegaConf
 from tqdm import tqdm
 
 from swigan.datasets.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
-from swigan.engines.swigan_lit import TTTSWIGAN
+from swigan.engines.swigan import SWIGAN
 from swigan.train import TRAIN_CONFIG_FILENAME, TRAIN_DATASET_STATISTICS_FILENAME
 
 logger = logging.getLogger(__file__)
@@ -91,7 +91,7 @@ def main(cfg: DictConfig) -> None:
 
     # Load the model before the data so that a mismatch with the train config fails early.
     logger.info(f"Loading the model from '{checkpoint_path}'...")
-    model = TTTSWIGAN.load_from_checkpoint(
+    model = SWIGAN.load_from_checkpoint(
         checkpoint_path, map_location=device, loss_fn=train_cfg["train"]["loss_fn"]
     )
     model.eval()
