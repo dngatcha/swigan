@@ -47,7 +47,7 @@ def main(cfg: DictConfig) -> None:
     if Path(filepath).suffix == ".csv":
         input_df = pd.read_csv(filepath)
     elif Path(filepath).suffix == ".tsv":
-        input_df = pd.read_csv(filepath, sep="/t")
+        input_df = pd.read_csv(filepath, sep="\t")
     elif Path(filepath).suffix == ".parquet":
         input_df = pd.read_parquet(filepath)
     else:
