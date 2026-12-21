@@ -107,6 +107,8 @@ def plot_ensemble_spread(per_month: pd.DataFrame, interval_quantiles: Sequence[f
 def plot_variance_maps(variance_maps: dict[str, np.ndarray]) -> Figure:
     """Plot the ensemble variance of each pixel, averaged over the months of each split.
 
+    The rows of the maps go from south to north, so they're drawn from the bottom up.
+
     Args:
         variance_maps: The map of shape (height, width) of each split, NaN outside the mask.
 
@@ -119,7 +121,7 @@ def plot_variance_maps(variance_maps: dict[str, np.ndarray]) -> Figure:
     fig = Figure(figsize=(3.5 * len(variance_maps), 3.2), layout="constrained")
     axes = fig.subplots(1, len(variance_maps), squeeze=False)[0]
     for ax, (split, variance_map) in zip(axes, variance_maps.items(), strict=True):
-        image = ax.imshow(variance_map, cmap="Blues", vmin=0, vmax=vmax)
+        image = ax.imshow(variance_map, cmap="Blues", vmin=0, vmax=vmax, origin="lower")
         ax.set_title(split.capitalize(), loc="left", fontsize=10)
         ax.set_axis_off()
     colorbar = fig.colorbar(image, ax=axes, shrink=0.8)

@@ -107,11 +107,17 @@ class RandomTimeStepMapCallback(Callback):
                         norm = colors.Normalize(vmin=np.min(merged), vmax=np.max(merged))
                         axes[0, k].set_title(f"GT Month {month_name}")
                         p = axes[0, k].imshow(
-                            np.where(mask, targets_k, np.nan), cmap="RdYlGn", norm=norm
+                            np.where(mask, targets_k, np.nan),
+                            cmap="RdYlGn",
+                            norm=norm,
+                            origin="lower",
                         )
                         axes[1, k].set_title(f"Prediction Month {month_name}")
                         p = axes[1, k].imshow(
-                            np.where(mask, res_k, np.nan), cmap="RdYlGn", norm=norm
+                            np.where(mask, res_k, np.nan),
+                            cmap="RdYlGn",
+                            norm=norm,
+                            origin="lower",
                         )
                         plt.colorbar(p, ax=axes[:, k], shrink=0.4)
                     fig.suptitle(f"{name} maps epoch {pl_module.current_epoch}")
