@@ -5,9 +5,8 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
-from lightning import Callback, Trainer
+from lightning import Callback, LightningModule, Trainer
 from matplotlib import colors
-from pytorch_lightning import LightningModule
 from torch.utils.data import Dataset
 
 MONTHS = [
@@ -52,7 +51,8 @@ class RandomTimeStepMapCallback(Callback):
             train_dataset: The training dataset.
             val_dataset: The validation dataset.
             print_every_n_epochs: Plotting frequency.
-            num_months_per_plot: Number of months to show in the same plot.
+            num_months_per_plot: Number of months to show in the same plot, at most the
+                size of the dataset.
 
         """
         self.save_dir = save_dir
@@ -77,11 +77,13 @@ class RandomTimeStepMapCallback(Callback):
                     ("Train", self.train_dataset),
                     ("Validation", self.val_dataset),
                 ]:
+                    num_months = min(self.num_months_per_plot, len(dataset_p))
                     fig, axes = plt.subplots(
-                        2, self.num_months_per_plot, figsize=(5 * self.num_months_per_plot, 6)
+                        2, num_months, figsize=(5 * num_months, 6), squeeze=False
                     )
                     plt.subplots_adjust(wspace=0.5)
-                    for k, idx in enumerate(np.random.choice(len(dataset_p), 6, replace=False)):
+                    indices = np.random.choice(len(dataset_p), num_months, replace=False)
+                    for k, idx in enumerate(indices):
                         inputs = dataset_p[idx]
 
                         targets = inputs["target_maps"].squeeze().detach().cpu().numpy()
