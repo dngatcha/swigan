@@ -11,7 +11,7 @@ from omegaconf import DictConfig, OmegaConf
 from tqdm import tqdm
 
 from swigan.engines.swigan import SWIGAN
-from swigan.train import TRAIN_CONFIG_FILENAME, TRAIN_DATASET_STATISTICS_FILENAME
+from swigan.train import find_training_files
 from swigan.utils.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
 from swigan.utils.trajectories import compute_rollout_trajectories
 
@@ -25,21 +25,7 @@ def main(cfg: DictConfig) -> None:
     model_cfg = cfg["model"]
 
     checkpoint_path = Path(model_cfg["checkpoint_path"])
-    if not checkpoint_path.is_file():
-        raise FileNotFoundError(f"No checkpoint found at '{checkpoint_path}'.")
-
-    # The train config and the train dataset statistics must be next to the checkpoint,
-    # where the training saves them.
-    train_config_path = checkpoint_path.parent / TRAIN_CONFIG_FILENAME
-    statistics_path = checkpoint_path.parent / TRAIN_DATASET_STATISTICS_FILENAME
-    missing_files = [
-        f"'{path}'" for path in (train_config_path, statistics_path) if not path.is_file()
-    ]
-    if missing_files:
-        raise FileNotFoundError(
-            f"Missing {' and '.join(missing_files)}: the train config and the train dataset"
-            " statistics must be in the same directory as the checkpoint."
-        )
+    train_config_path, statistics_path = find_training_files(checkpoint_path)
 
     # The input and target columns, the number of input steps and the loss come from the
     # config the model was trained with.

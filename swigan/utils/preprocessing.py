@@ -1,7 +1,15 @@
 """Module containing preprocessing methods."""
 
+import ast
+import logging
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
 import numpy as np
 import pandas as pd
+
+logger = logging.getLogger(__file__)
 
 
 def dataframe_to_rasters(
@@ -99,3 +107,66 @@ def fill_all_missing_pixels(
 
     # Optional: sort and reset index
     return df_filled.sort_values(by=["year", "month", y_dim_col, x_dim_col]).reset_index(drop=True)
+
+
+def load_dataset_rasters(
+    dataset_cfg: Mapping[str, Any],
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Read the dataset file and extract its rasters, as for the training.
+
+    Args:
+    ----
+        dataset_cfg: The dataset section of the train config.
+
+    Returns:
+    -------
+        The feature maps, the target maps, the month indices and the mask, as returned
+        by dataframe_to_rasters.
+
+    """
+    input_df: pd.DataFrame
+    filepath = dataset_cfg["filepath"]
+    if Path(filepath).suffix == ".csv":
+        input_df = pd.read_csv(filepath)
+    elif Path(filepath).suffix == ".tsv":
+        input_df = pd.read_csv(filepath, sep="\t")
+    elif Path(filepath).suffix == ".parquet":
+        input_df = pd.read_parquet(filepath)
+    else:
+        raise NotImplementedError(
+            "Unsupported file format for the input dataset. Please provide one of"
+            " the following formats: .csv, .tsv, .parquet."
+        )
+
+    x_dim_col = dataset_cfg["x_dim_column"] if dataset_cfg["x_dim_column"] else "x"
+    y_dim_col = dataset_cfg["y_dim_column"] if dataset_cfg["y_dim_column"] else "y"
+
+    if dataset_cfg["fill_missing_pixels"]:
+        logger.info("Filling missing pixels in the maps...")
+        input_df = fill_all_missing_pixels(
+            input_df,
+            x_dim_col=x_dim_col,
+            y_dim_col=y_dim_col,
+        )
+    # Create a mask column of the pixels of interest.
+    input_df["mask"] = 1.0 * (input_df.loc[:, "scenario"] != 0)
+
+    # Drop unnecessary columns
+    feature_columns = dataset_cfg["input_columns"]
+    target_column = dataset_cfg["target_column"]
+    useful_columns = feature_columns + [
+        "year",
+        "month",
+        x_dim_col,
+        y_dim_col,
+        target_column,
+        "mask",
+    ]
+    columns_to_drop = [col for col in input_df.columns if col not in useful_columns]
+    input_df = input_df.drop(columns=columns_to_drop)
+
+    # Extract features and targets
+    map_height, map_width = ast.literal_eval(dataset_cfg["map_dimensions"])
+    return dataframe_to_rasters(
+        input_df, dataset_cfg["target_column"], feature_columns, map_height, map_width
+    )
