@@ -97,8 +97,8 @@ def fill_all_missing_pixels(
 
     """
     # Get unique x and y positions
-    unique_x = input_df["x"].unique()
-    unique_y = input_df["y"].unique()
+    unique_x = input_df[x_dim_col].unique()
+    unique_y = input_df[y_dim_col].unique()
 
     # Create full grid of x and y
     full_grid = pd.MultiIndex.from_product(
