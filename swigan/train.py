@@ -1,6 +1,5 @@
 """Script to launch the training."""
 
-import ast
 import datetime
 import logging
 import os
@@ -8,7 +7,6 @@ from pathlib import Path
 
 import hydra
 import numpy as np
-import pandas as pd
 import torch
 from lightning import Trainer
 from lightning.pytorch.callbacks import ModelCheckpoint
@@ -20,13 +18,41 @@ from swigan.datasets.swi_dataset import build_train_val_test_datasets
 from swigan.engines.swigan import SWIGAN
 from swigan.models.utils import ModelFlavour
 from swigan.utils.callbacks import RandomTimeStepMapCallback
-from swigan.utils.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
+from swigan.utils.preprocessing import load_dataset_rasters
 
 logger = logging.getLogger(__file__)
 
-# Files saved next to the checkpoints, which the inference needs to use them.
+# Files saved next to the checkpoints, which the inference and the evaluation need.
 TRAIN_CONFIG_FILENAME = "train_config.yaml"
 TRAIN_DATASET_STATISTICS_FILENAME = "train_dataset_statistics.npz"
+
+
+def find_training_files(checkpoint_path: Path) -> tuple[Path, Path]:
+    """Find the train config and the train dataset statistics saved next to a checkpoint.
+
+    Returns:
+    -------
+        The paths of the train config and of the train dataset statistics.
+
+    Raises:
+    ------
+        FileNotFoundError: If the checkpoint or one of the files is missing.
+
+    """
+    if not checkpoint_path.is_file():
+        raise FileNotFoundError(f"No checkpoint found at '{checkpoint_path}'.")
+
+    train_config_path = checkpoint_path.parent / TRAIN_CONFIG_FILENAME
+    statistics_path = checkpoint_path.parent / TRAIN_DATASET_STATISTICS_FILENAME
+    missing_files = [
+        f"'{path}'" for path in (train_config_path, statistics_path) if not path.is_file()
+    ]
+    if missing_files:
+        raise FileNotFoundError(
+            f"Missing {' and '.join(missing_files)}: the train config and the train dataset"
+            " statistics must be in the same directory as the checkpoint."
+        )
+    return train_config_path, statistics_path
 
 
 @hydra.main(config_path="../config", config_name="train_swigan", version_base="1.3")
@@ -42,52 +68,9 @@ def main(cfg: DictConfig) -> None:
     np.random.seed(train_cfg["seed"])
     torch.manual_seed(train_cfg["seed"])
 
-    input_df: pd.DataFrame
-    filepath = dataset_cfg["filepath"]
-    if Path(filepath).suffix == ".csv":
-        input_df = pd.read_csv(filepath)
-    elif Path(filepath).suffix == ".tsv":
-        input_df = pd.read_csv(filepath, sep="\t")
-    elif Path(filepath).suffix == ".parquet":
-        input_df = pd.read_parquet(filepath)
-    else:
-        raise NotImplementedError(
-            "Unsupported file format for the input dataset. Please provide one of"
-            " the following formats: .csv, .tsv, .parquet."
-        )
-
-    x_dim_col = dataset_cfg["x_dim_column"] if dataset_cfg["x_dim_column"] else "x"
-    y_dim_col = dataset_cfg["y_dim_column"] if dataset_cfg["y_dim_column"] else "y"
-
-    if dataset_cfg["fill_missing_pixels"]:
-        logger.info("Filling missing pixels in the maps...")
-        input_df = fill_all_missing_pixels(
-            input_df,
-            x_dim_col=x_dim_col,
-            y_dim_col=y_dim_col,
-        )
-    # Create a mask column of the pixels of interest.
-    input_df["mask"] = 1.0 * (input_df.loc[:, "scenario"] != 0)
-
-    # Drop unnecessary columns
     feature_columns = dataset_cfg["input_columns"]
-    target_column = dataset_cfg["target_column"]
-    useful_columns = feature_columns + [
-        "year",
-        "month",
-        x_dim_col,
-        y_dim_col,
-        target_column,
-        "mask",
-    ]
-    columns_to_drop = [col for col in input_df.columns if col not in useful_columns]
-    input_df = input_df.drop(columns=columns_to_drop)
-
-    # Extract features and targets
-    map_height, map_width = ast.literal_eval(dataset_cfg["map_dimensions"])
-    feature_maps, targets, timestamps, mask = dataframe_to_rasters(
-        input_df, dataset_cfg["target_column"], feature_columns, map_height, map_width
-    )
+    feature_maps, targets, timestamps, mask = load_dataset_rasters(dataset_cfg)
+    map_height, map_width = feature_maps.shape[-2:]
 
     splits, statistics = build_train_val_test_datasets(
         input_maps=feature_maps,
