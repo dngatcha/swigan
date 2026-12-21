@@ -46,6 +46,14 @@ def compute_period_trajectories(
     Both predict the months after the first num_input_steps months of the period. The
     rollout starts from these observed months, then feeds on its own predictions.
 
+    Args:
+    ----
+        model: The trained model, in eval mode.
+        dataset: The dataset of the period.
+        z: The noise vectors, one per trajectory, of shape (num_trajectories, z_dim).
+        batch_size: The batch size of the predictions.
+        device: The device of the model.
+
     Returns:
     -------
         The observed SWI maps of shape (num_months, height, width), the month indices of
@@ -88,6 +96,15 @@ def compute_period_metrics(
 ) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
     """Compute the metrics of the trajectories of a period, in SWI units.
 
+    Args:
+    ----
+        observations: The observed SWI maps, of shape (num_months, height, width).
+        trajectories: The trajectories, of shape
+            (num_trajectories, num_months, height, width).
+        mask: The mask of the pixels of interest, of shape (height, width).
+        interval_quantiles: The quantiles of the bounds of the prediction interval.
+        domain_mean_quantiles: The quantiles of the domain-mean SWI.
+
     Returns:
     -------
         The metrics averaged over the period, and the metrics of each month.
@@ -127,6 +144,12 @@ def compute_period_metrics(
 def select_pixel(mask: np.ndarray, pixel: Sequence[int] | None, seed: int) -> tuple[int, int]:
     """Check that a pixel is inside the mask, or pick one at random if none is given.
 
+    Args:
+    ----
+        mask: The mask of the pixels of interest, of shape (height, width).
+        pixel: The row and the column of the pixel, or None.
+        seed: The seed of the random pick.
+
     Returns:
     -------
         The row and the column of the pixel.
@@ -157,6 +180,7 @@ def load_model_and_datasets(
     rebuilds the training's periods.
 
     Args:
+    ----
         checkpoint_path: The checkpoint, next to the train config and the train dataset
             statistics saved by the training.
         dataset_filepath: The dataset the model was trained on. None reads the filepath

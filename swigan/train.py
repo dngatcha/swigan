@@ -30,6 +30,10 @@ TRAIN_DATASET_STATISTICS_FILENAME = "train_dataset_statistics.npz"
 def find_training_files(checkpoint_path: Path) -> tuple[Path, Path]:
     """Find the train config and the train dataset statistics saved next to a checkpoint.
 
+    Args:
+    ----
+        checkpoint_path: The path of the checkpoint.
+
     Returns:
     -------
         The paths of the train config and of the train dataset statistics.

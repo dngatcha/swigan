@@ -12,6 +12,11 @@ import numpy as np
 def compute_spatial_mean(values: np.ndarray, mask: np.ndarray) -> np.ndarray:
     """Average each map over the pixels of the mask.
 
+    Args:
+    ----
+        values: The maps to average.
+        mask: The mask of the pixels of interest.
+
     Returns:
     -------
         An array of shape values.shape[:-2].
@@ -25,6 +30,12 @@ def compute_spatial_mean(values: np.ndarray, mask: np.ndarray) -> np.ndarray:
 def compute_rmse(y_true: np.ndarray, y_pred: np.ndarray, mask: np.ndarray) -> np.ndarray:
     """Compute the RMSE of each map over the pixels of the mask.
 
+    Args:
+    ----
+        y_true: The observed maps.
+        y_pred: The predicted maps.
+        mask: The mask of the pixels of interest.
+
     Returns:
     -------
         An array of the shape of y_true and y_pred broadcast together, without the
@@ -36,6 +47,12 @@ def compute_rmse(y_true: np.ndarray, y_pred: np.ndarray, mask: np.ndarray) -> np
 
 def compute_pixel_smape(y_true: np.ndarray, y_pred: np.ndarray, mask: np.ndarray) -> np.ndarray:
     """Compute the symmetric mean absolute percentage error of each pixel.
+
+    Args:
+    ----
+        y_true: The observed maps.
+        y_pred: The predicted maps.
+        mask: The mask of the pixels of interest.
 
     Returns:
     -------
@@ -51,6 +68,12 @@ def compute_pixel_smape(y_true: np.ndarray, y_pred: np.ndarray, mask: np.ndarray
 def compute_smape(y_true: np.ndarray, y_pred: np.ndarray, mask: np.ndarray) -> np.ndarray:
     """Compute the symmetric mean absolute percentage error of each map over the mask.
 
+    Args:
+    ----
+        y_true: The observed maps.
+        y_pred: The predicted maps.
+        mask: The mask of the pixels of interest.
+
     Returns:
     -------
         An array of the shape of y_true and y_pred broadcast together, without the
@@ -62,6 +85,10 @@ def compute_smape(y_true: np.ndarray, y_pred: np.ndarray, mask: np.ndarray) -> n
 
 def compute_ensemble_variance(members: np.ndarray) -> np.ndarray:
     """Compute the variance of each pixel across the ensemble members.
+
+    Args:
+    ----
+        members: The ensemble members.
 
     Returns:
     -------
@@ -95,6 +122,13 @@ def compute_interval_coverage(
 ) -> np.ndarray:
     """Compute the share of the pixels of the mask whose observation is in the interval.
 
+    Args:
+    ----
+        observations: The observed maps.
+        lower: The lower bounds of the interval.
+        upper: The upper bounds of the interval.
+        mask: The mask of the pixels of interest.
+
     Returns:
     -------
         An array of shape observations.shape[:-2], between 0 and 1.
@@ -110,6 +144,12 @@ def compute_domain_mean_quantiles(
     quantiles: tuple[float, ...] = (0.05, 0.25, 0.5, 0.75, 0.95),
 ) -> np.ndarray:
     """Compute quantiles across the ensemble members of the SWI averaged over the mask.
+
+    Args:
+    ----
+        members: The ensemble members.
+        mask: The mask of the pixels of interest.
+        quantiles: The quantiles to compute.
 
     Returns:
     -------

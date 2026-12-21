@@ -1,4 +1,4 @@
-"""Module containing decoder for the UNET generator module."""
+"""Module containing the decoder of the UNet generator."""
 
 from __future__ import annotations
 
@@ -16,7 +16,9 @@ from swigan.models.utils import glorot_init
 class UNetDecoderBlock(nn.Module):
     """A single upscale decoding block.
 
-    Uses skip connections, transpose convolutions and scSE attention modules.
+    Upscales the input with a transpose convolution and concatenates the skip
+    connection. Then two convolutions with noise injection, scSE attention and
+    stochastic depth, added to a transpose convolution projection of the input.
     """
 
     def __init__(
@@ -39,9 +41,9 @@ class UNetDecoderBlock(nn.Module):
                 downsampling stage that will be appended to the input of the
                 current block.
             dropout: Dropout rate.
-            normalization: normalization: The type of normalization to apply.
-                If None, no normalization is applied. Supported normalization are
-                "instancenorm" for InstanceNorm2D, "batchnorm" for BatchNorm2D.
+            normalization: The type of normalization to apply.
+                If None, no normalization is applied. Supported normalizations are
+                "instancenorm" for InstanceNorm2d, "batchnorm" for BatchNorm2d.
             prob: Survival probability for stochastic depth.
             additional_pad: Additional padding to apply to the input to match the
                 skip input.
@@ -88,7 +90,7 @@ class UNetDecoderBlock(nn.Module):
         self.additional_pad = additional_pad
 
     def forward(
-        self, inputs: torch.Tensor, skip_inputs: list[torch.Tensor] | None = None
+        self, inputs: torch.Tensor, skip_inputs: torch.Tensor | None = None
     ) -> torch.Tensor:
         """Forward pass.
 
@@ -96,14 +98,16 @@ class UNetDecoderBlock(nn.Module):
         ----
             inputs: The input Tensor. Should be of shape
                 (batch_size, channels, height, width).
-            skip_inputs: List containing the outputs of the downsampling phase.
+            skip_inputs: The output of the encoder block of the same resolution, of
+                shape (batch_size, skip_channels, 2 * height, 2 * width) after the
+                additional padding. If None, no skip connection is used.
 
         Returns:
         -------
-            A Tensor of shape (batch_size, out_channels, 2 * height, 2 * width).
+            A Tensor of shape (batch_size, out_channels, 2 * height, 2 * width), plus
+            the additional padding.
 
         """
-        # if self.training: # Only add noise during training
         x = self.inner_upscale(inputs)
         out = self.upscale(inputs)
         noise = torch.randn((out.shape[0], 1, out.shape[-2], out.shape[-1]), device=inputs.device)
@@ -126,7 +130,7 @@ class UNetDecoderBlock(nn.Module):
 
 
 class UNetFrameDecoder(nn.Module):
-    """The frame decoder applied to each map individually."""
+    """The decoder of the UNet generator."""
 
     def __init__(
         self,
@@ -137,18 +141,20 @@ class UNetFrameDecoder(nn.Module):
         dropout: float = 0.3,
         normalization: str | None = "batchnorm",
     ) -> None:
-        """Initialize input parameters.
+        """Initialize the input parameters.
 
         Args:
         ----
             output_dim: Number of output channels.
-            head_channels: Number of channels of the center block in the UNet model.
-            encoder_channels: List containing the number of channels in the downsampling phase.
-            decoder_channels: A list of output channels of the upsampling stage.
-            dropout: The dropout rate.
-            normalization: normalization: The type of normalization to apply.
-                If None, no normalization is applied. Supported normalization are
-                "instancenorm" for InstanceNorm2D, "batchnorm" for BatchNorm2D.
+            head_channels: Number of channels of the deepest features: the output
+                channels of the last encoder block plus the noise dimension.
+            encoder_channels: The output channels of the encoder blocks.
+            decoder_channels: The output channels of the decoder blocks.
+            dropout: The dropout rate of the head and of the decoder blocks after the
+                third one. The first three blocks use 0.3.
+            normalization: The type of normalization to apply.
+                If None, no normalization is applied. Supported normalizations are
+                "instancenorm" for InstanceNorm2d, "batchnorm" for BatchNorm2d.
 
         """
         super().__init__()
@@ -194,15 +200,15 @@ class UNetFrameDecoder(nn.Module):
 
         Args:
         ----
-            features: List containing the output of each encoder block
-                from the downsampling stage.
+            features: The outputs of the encoder, from the highest resolution to the
+                lowest, with the noise appended to the last one.
 
         Returns:
         -------
             A Tensor of shape (batch_size, output_dim, H, W).
 
         """
-        features = features[::-1]  # reverse channels to start from head of encoder
+        features = features[::-1]  # Start from the deepest features
 
         head = features[0]
         skips = features[1:]

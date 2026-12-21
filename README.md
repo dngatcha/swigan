@@ -1,3 +1,3 @@
 # swigan
 
-Repository for genrative modesl of SWI trajectories
+Repository for generative models of SWI trajectories

@@ -53,6 +53,7 @@ def plot_ensemble_spread(per_month: pd.DataFrame, interval_quantiles: Sequence[f
     """Plot the domain-mean SWI, the ensemble variance and the interval width of each month.
 
     Args:
+    ----
         per_month: The metrics of each predicted month of one mode, with the columns that
             the evaluation script writes, one column of plots per split.
         interval_quantiles: The quantiles bounding the prediction interval.
@@ -110,6 +111,7 @@ def plot_variance_maps(variance_maps: dict[str, np.ndarray]) -> Figure:
     The rows of the maps go from south to north, so they're drawn from the bottom up.
 
     Args:
+    ----
         variance_maps: The map of shape (height, width) of each split, NaN outside the mask.
 
     Returns:
@@ -141,6 +143,7 @@ def plot_pixel_trajectories(
     """Plot the trajectories of a pixel, their quantiles and the observations.
 
     Args:
+    ----
         observations: The observed SWI of the pixel, of shape (num_months,).
         trajectories: The predicted SWI of the pixel, of shape (num_trajectories, num_months).
         months: The name of each month.
@@ -180,6 +183,7 @@ def plot_metrics_per_month(per_month: pd.DataFrame) -> Figure:
     """Plot the RMSE and the SMAPE of each predicted month, one line per mode.
 
     Args:
+    ----
         per_month: The metrics of each predicted month, with the columns that the
             evaluation script writes, one column of plots per split.
 

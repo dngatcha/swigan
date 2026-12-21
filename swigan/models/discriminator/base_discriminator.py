@@ -11,7 +11,11 @@ from swigan.models.utils import glorot_init
 
 
 class BaseDiscriminator(nn.Module):
-    """The network for the common parts of the discriminators."""
+    """The network for the common parts of the discriminators.
+
+    Downsamples the maps with stride 2 convolutions, then appends the minibatch
+    discrimination features.
+    """
 
     def __init__(
         self,
@@ -24,9 +28,9 @@ class BaseDiscriminator(nn.Module):
         Args:
         ----
             input_channels: The number of input channels.
-            output_channels: The number of output channels.
-            mbd_output_channels: The number of output channels of the MiniBatch
-                Discrimination module. If None, no Minibatch Discrimination is used.
+            output_channels: The output channels of each convolution block.
+            mbd_output_channels: The number of output channels of the minibatch
+                discrimination module. If None, no minibatch discrimination is used.
 
         """
         super().__init__()
@@ -58,12 +62,13 @@ class BaseDiscriminator(nn.Module):
 
         Args:
         ----
-          inputs: Input tensor of shape (batch_size, seq_len, channels, height, width)
-          timestamps: Timestamp tensor of shape (batch_size, seq_len, temporal_dim)
+            inputs: Input tensor of shape (batch_size, channels, height, width).
 
         Returns:
         -------
-          torch.Tensor: Output tensor of shape(batch_size, seq_len, hidden_dim).
+            A tuple with the output, of shape
+            (batch_size, output_channels[-1] + mbd_output_channels, 5, 6), and the
+            outputs of the convolution blocks, used for feature matching.
 
         """
         features = []
@@ -74,5 +79,5 @@ class BaseDiscriminator(nn.Module):
         out = self.mbd(out)
 
         if out.shape[-2:] != (5, 6):
-            raise RuntimeError(f"Output shape should be (B, 64, 5, 6), but got {out.shape}")
+            raise RuntimeError(f"Output shape should be (B, C, 5, 6), but got {out.shape}")
         return out.contiguous(), features

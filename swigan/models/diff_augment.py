@@ -37,13 +37,13 @@ def DiffAugment(x: torch.Tensor, policy: str = "", channels_first: bool = True) 
 def rand_translation(x: torch.Tensor, ratio: float = 0.2) -> torch.Tensor:
     """Slight modification of the Vanilla DiffAugment translation.
 
-    Handles spatio-temporal data by applying the same transformation to
-    all timesteps and all channels of a single batch element.
+    Applies the same translation to all the channels (and timesteps, for 5D inputs)
+    of a batch element. The pixels shifted in are set to 0.
 
     Args:
     ----
         x: Input Tensor to apply diff augment.
-        ratio: Ratio of the input maps along which the translation will be performed.
+        ratio: The maximum shift, relative to the height and the width of the maps.
 
     Returns:
     -------
@@ -83,13 +83,13 @@ def rand_translation(x: torch.Tensor, ratio: float = 0.2) -> torch.Tensor:
 def rand_cutout(x: torch.Tensor, ratio: float = 0.3) -> torch.Tensor:
     """Slight modification of the Vanilla DiffAugment cutout.
 
-    Handles spatio-temporal data by applying the same transformation to
-    all timesteps and all channels of a single batch element.
+    Sets a random rectangle to 0 in all the channels (and timesteps, for 5D inputs)
+    of a batch element.
 
     Args:
     ----
         x: Input Tensor to apply diff augment.
-        ratio: Ratio of the input maps along which the translation will be performed.
+        ratio: The size of the rectangle, relative to the height and the width of the maps.
 
     Returns:
     -------

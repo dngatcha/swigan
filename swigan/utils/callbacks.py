@@ -28,8 +28,9 @@ MONTHS = [
 class RandomTimeStepMapCallback(Callback):
     """Callback class for plotting randomly generated maps during training.
 
-    This class will randomly select k maps from the train dataset and k
-    maps from the validation dataset and plot the model predictions.
+    Every print_every_n_epochs epochs, it randomly selects num_months_per_plot
+    samples from the train dataset and from the validation dataset, and plots the
+    predictions of the model next to the targets.
     """
 
     def __init__(
@@ -65,7 +66,7 @@ class RandomTimeStepMapCallback(Callback):
         self.num_months_per_plot = num_months_per_plot
 
     def on_validation_epoch_end(self, trainer: Trainer, pl_module: LightningModule) -> None:
-        """Print the maps at the end of the validation epoch."""
+        """Plot the maps at the end of the validation epoch."""
         plt.close("all")
         if (pl_module.current_epoch + 1) % self.print_frequency == 0:
             targets_mean_value, targets_std_value = (

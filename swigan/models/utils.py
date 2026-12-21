@@ -1,4 +1,4 @@
-"""Module containing useful building blocks utils."""
+"""Module containing the model presets and the weights initialization."""
 
 from __future__ import annotations
 
@@ -11,10 +11,9 @@ Channels: TypeAlias = list[int]
 
 
 class ModelFlavour(Enum):
-    """Class containing the spatial encoder's/decoder's input/output channels.
+    """Presets of the output channels of the encoder and decoder blocks.
 
-    Returns a tuple of lists of ints With the first and second element being
-    respectively the encoder and decoder channels.
+    Each value is a pair of lists: the encoder channels, then the decoder channels.
     """
 
     Small: tuple[Channels, Channels] = ([32, 32, 64, 64, 128], [128, 64, 64, 32, 32])
@@ -24,6 +23,10 @@ class ModelFlavour(Enum):
     @classmethod
     def from_name(cls, name: str) -> ModelFlavour:
         """Get a flavour from its name, ignoring case (e.g. "medium").
+
+        Args:
+        ----
+            name: The name of the flavour: "small", "medium" or "large".
 
         Raises:
         ------
@@ -48,7 +51,15 @@ class ModelFlavour(Enum):
 
 
 def glorot_init(m: nn.Module) -> None:
-    """Util function to initialize all Conv and linear blocks with Glorot."""
+    """Initialize the convolution and linear layers with Glorot (Xavier) uniform weights.
+
+    Their biases are set to 0. To use with nn.Module.apply.
+
+    Args:
+    ----
+        m: The module to initialize, left unchanged if it isn't such a layer.
+
+    """
     if isinstance(m, (nn.Conv2d, nn.ConvTranspose2d, nn.Linear)):  # noqa
         nn.init.xavier_uniform_(m.weight)
         if m.bias is not None:

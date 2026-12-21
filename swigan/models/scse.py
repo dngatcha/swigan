@@ -7,12 +7,12 @@ from torch import nn
 class SCSEModule(nn.Module):
     """Implement a Spatial and Channel Squeeze Excitation (scSE) Module.
 
-    Incorporates Attention mechanism in the decoding phase.
+    Recalibrates the feature maps with channel and spatial attention.
     See <https://arxiv.org/abs/1803.02579> for more details.
     """
 
     def __init__(self, in_channels: int, reduction: int = 8) -> None:
-        """Initialize the input class.
+        """Initialize the module.
 
         Args:
         ----
