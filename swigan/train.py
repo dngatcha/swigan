@@ -24,6 +24,10 @@ from swigan.models.utils import ModelFlavour
 
 logger = logging.getLogger(__file__)
 
+# Files saved next to the checkpoints, which the inference needs to use them.
+TRAIN_CONFIG_FILENAME = "train_config.yaml"
+TRAIN_DATASET_STATISTICS_FILENAME = "train_dataset_statistics.npz"
+
 
 @hydra.main(config_path="../config", config_name="train_swigan", version_base="1.3")
 def main(cfg: DictConfig) -> None:
@@ -158,13 +162,11 @@ def main(cfg: DictConfig) -> None:
         else f"{cfg['experiment_name']}/{time_str}"
     )
 
-    logger.info(
-        f"Initializing checkpoint saver. "
-        f"Saving checkpoints at {os.path.join(save_dir, 'checkpoints')}"
-    )
+    checkpoint_dir = os.path.join(save_dir, "checkpoints")
+    logger.info(f"Initializing checkpoint saver. Saving checkpoints at {checkpoint_dir}")
     callbacks = [
         ModelCheckpoint(
-            dirpath=os.path.join(save_dir, "checkpoints"),
+            dirpath=checkpoint_dir,
             save_last=True,
             monitor="val/generator_rmse_epoch",
             every_n_epochs=logging_cfg["save_checkpoint_every_n_epoch"],
@@ -180,11 +182,11 @@ def main(cfg: DictConfig) -> None:
         ),
     ]
 
-    # Save the train config and the train dataset statistics: the inference needs both
-    # along with the checkpoint.
-    os.makedirs(save_dir, exist_ok=True)
-    OmegaConf.save(cfg, os.path.join(save_dir, "train_config.yaml"), resolve=True)
-    np.savez(os.path.join(save_dir, "train_dataset_statistics"), **statistics)
+    # Save the train config and the train dataset statistics next to the checkpoints:
+    # the inference needs both to use a checkpoint.
+    os.makedirs(checkpoint_dir, exist_ok=True)
+    OmegaConf.save(cfg, os.path.join(checkpoint_dir, TRAIN_CONFIG_FILENAME), resolve=True)
+    np.savez(os.path.join(checkpoint_dir, TRAIN_DATASET_STATISTICS_FILENAME), **statistics)
 
     logger.info(f"Initializing Tensorboard logger at '{save_dir}/lightning_logs/version_0'")
     tb_logger = TensorBoardLogger(

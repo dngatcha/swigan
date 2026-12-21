@@ -1,7 +1,6 @@
 """Script to launch inference of a trained model."""
 
 import logging
-import os
 from pathlib import Path
 
 import hydra
@@ -14,6 +13,7 @@ from tqdm import tqdm
 
 from swigan.datasets.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
 from swigan.engines.swigan_lit import TTTSWIGAN
+from swigan.train import TRAIN_CONFIG_FILENAME, TRAIN_DATASET_STATISTICS_FILENAME
 
 logger = logging.getLogger(__file__)
 
@@ -63,13 +63,26 @@ def main(cfg: DictConfig) -> None:
     dataset_cfg = cfg["dataset"]
     model_cfg = cfg["model"]
 
-    for path_key in ["checkpoint_path", "train_config_path", "train_dataset_statistics_path"]:
-        if not os.path.exists(model_cfg[path_key]):
-            raise ValueError(f"No file found at '{model_cfg[path_key]}' ({path_key}).")
+    checkpoint_path = Path(model_cfg["checkpoint_path"])
+    if not checkpoint_path.is_file():
+        raise FileNotFoundError(f"No checkpoint found at '{checkpoint_path}'.")
+
+    # The train config and the train dataset statistics must be next to the checkpoint,
+    # where the training saves them.
+    train_config_path = checkpoint_path.parent / TRAIN_CONFIG_FILENAME
+    statistics_path = checkpoint_path.parent / TRAIN_DATASET_STATISTICS_FILENAME
+    missing_files = [
+        f"'{path}'" for path in (train_config_path, statistics_path) if not path.is_file()
+    ]
+    if missing_files:
+        raise FileNotFoundError(
+            f"Missing {' and '.join(missing_files)}: the train config and the train dataset"
+            " statistics must be in the same directory as the checkpoint."
+        )
 
     # The input and target columns, the number of input steps and the loss come from the
     # config the model was trained with.
-    train_cfg = OmegaConf.load(model_cfg["train_config_path"])
+    train_cfg = OmegaConf.load(train_config_path)
     feature_columns = list(train_cfg["dataset"]["input_columns"])
     target_column = train_cfg["dataset"]["target_column"]
     num_input_steps = train_cfg["train"]["input_steps"]
@@ -77,17 +90,17 @@ def main(cfg: DictConfig) -> None:
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
 
     # Load the model before the data so that a mismatch with the train config fails early.
-    logger.info(f"Loading the model from '{model_cfg['checkpoint_path']}'...")
+    logger.info(f"Loading the model from '{checkpoint_path}'...")
     model = TTTSWIGAN.load_from_checkpoint(
-        model_cfg["checkpoint_path"], map_location=device, loss_fn=train_cfg["train"]["loss_fn"]
+        checkpoint_path, map_location=device, loss_fn=train_cfg["train"]["loss_fn"]
     )
     if model.hparams.input_channels != len(feature_columns) + num_input_steps:
         raise ValueError(
-            f"The train config at '{model_cfg['train_config_path']}' does not match the"
-            f" checkpoint: {len(feature_columns)} input columns + {num_input_steps} input"
-            f" steps instead of {model.hparams.input_channels} input channels."
+            f"The train config at '{train_config_path}' does not match the checkpoint:"
+            f" {len(feature_columns)} input columns + {num_input_steps} input steps instead"
+            f" of {model.hparams.input_channels} input channels."
         )
-    model.statistics = np.load(model_cfg["train_dataset_statistics_path"])
+    model.statistics = np.load(statistics_path)
 
     input_df: pd.DataFrame
     filepath = dataset_cfg["filepath"]
