@@ -150,7 +150,7 @@ def single_conv3d_block(
         kernel_size: Kernel size for the convolution.
         normalization: The type of normalization to apply.
             If None, no normalization is applied. Supported normalization are
-            "instancenorm" for InstanceNorm2D, "batchnorm" for BatchNorm2D.
+            "instancenorm" for InstanceNorm3D, "batchnorm" for BatchNorm3D.
         dropout: Dropout rate.
         stride: Stride of the convolutions.
         padding: Padding to add.
@@ -212,7 +212,7 @@ def single_discriminator_conv3d_block(
         kernel_size: Kernel size for the convolution.
         normalization: The type of normalization to apply.
             If None, no normalization is applied. Supported normalization are
-            "instancenorm" for InstanceNorm2D, "batchnorm" for BatchNorm2D.
+            "instancenorm" for InstanceNorm3D, "batchnorm" for BatchNorm3D.
         dropout: Dropout rate.
         stride: Stride of the convolutions.
         padding: Padding to add.
