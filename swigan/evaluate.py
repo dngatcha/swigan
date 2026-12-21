@@ -2,8 +2,9 @@
 
 import calendar
 import logging
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import hydra
 import numpy as np
@@ -16,13 +17,21 @@ from torch.utils.data import DataLoader
 from swigan.datasets.swi_dataset import SWIDataset, build_train_val_test_datasets
 from swigan.engines.swigan import SWIGAN
 from swigan.train import find_training_files
-from swigan.utils import metrics
+from swigan.utils import metrics, plots
 from swigan.utils.preprocessing import load_dataset_rasters
 from swigan.utils.trajectories import compute_one_step_trajectories, compute_rollout_trajectories
 
 logger = logging.getLogger(__file__)
 
 SPLIT_NAMES = {"val": "validation", "test": "test"}
+
+
+class PeriodPredictions(NamedTuple):
+    """The observations and the trajectories of each mode over a period, in SWI units."""
+
+    observations: np.ndarray
+    trajectories: dict[str, np.ndarray]
+    months: list[str]
 
 
 def compute_period_trajectories(
@@ -115,11 +124,78 @@ def compute_period_metrics(
     return summary, per_month
 
 
+def select_pixel(mask: np.ndarray, pixel: Sequence[int] | None, seed: int) -> tuple[int, int]:
+    """Check that a pixel is inside the mask, or pick one at random if none is given.
+
+    Returns:
+    -------
+        The row and the column of the pixel.
+
+    Raises:
+    ------
+        ValueError: If the pixel is outside the mask.
+
+    """
+    if pixel is None:
+        rows, cols = np.nonzero(mask)
+        idx = np.random.default_rng(seed).integers(len(rows))
+        return int(rows[idx]), int(cols[idx])
+
+    row, col = pixel
+    height, width = mask.shape
+    if not (0 <= row < height and 0 <= col < width and mask[row, col]):
+        raise ValueError(f"The pixel (row {row}, column {col}) isn't inside the mask.")
+    return row, col
+
+
+def save_figures(
+    per_month: pd.DataFrame,
+    periods: dict[str, PeriodPredictions],
+    mask: np.ndarray,
+    pixel: tuple[int, int],
+    interval_quantiles: tuple[float, float],
+    quantiles: tuple[float, ...],
+    directory: Path,
+    figure_format: str,
+) -> None:
+    """Save the figures of the metrics, of the ensemble spread and of a pixel's rollout."""
+    row, col = pixel
+    test_period = periods["test"]
+    figures = {
+        "metrics_per_month": plots.plot_metrics_per_month(per_month),
+        "pixel_rollout_test": plots.plot_pixel_trajectories(
+            test_period.observations[:, row, col],
+            test_period.trajectories["rollout"][:, :, row, col],
+            test_period.months,
+            quantiles,
+            title=f"Rollout over the test period at pixel (row {row}, column {col})",
+        ),
+    }
+    for mode in per_month["mode"].unique():
+        figures[f"ensemble_spread_{mode}"] = plots.plot_ensemble_spread(
+            per_month[per_month["mode"] == mode], interval_quantiles
+        )
+        variance_maps = {
+            split_name: np.where(
+                mask,
+                metrics.compute_ensemble_variance(period.trajectories[mode]).mean(axis=0),
+                np.nan,
+            )
+            for split_name, period in periods.items()
+        }
+        figures[f"ensemble_variance_maps_{mode}"] = plots.plot_variance_maps(variance_maps)
+
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, figure in figures.items():
+        figure.savefig(directory / f"{name}.{figure_format}", dpi=200)
+
+
 @hydra.main(config_path="../config", config_name="evaluate_swigan", version_base="1.3")
 def main(cfg: DictConfig) -> None:
     """Evaluate a trained model on the validation and test periods."""
     model_cfg = cfg["model"]
     eval_cfg = cfg["evaluation"]
+    figures_cfg = cfg["figures"]
 
     checkpoint_path = Path(model_cfg["checkpoint_path"])
     train_config_path, statistics_path = find_training_files(checkpoint_path)
@@ -163,8 +239,12 @@ def main(cfg: DictConfig) -> None:
     targets_mean = saved_statistics["targets_mean"].squeeze()
     targets_std = saved_statistics["targets_std"].squeeze()
     mask_2d = mask.squeeze().astype(bool)
+    pixel = select_pixel(mask_2d, figures_cfg["pixel"], eval_cfg["seed"])
+    interval_quantiles = tuple(eval_cfg["interval_quantiles"])
+    domain_mean_quantiles = tuple(eval_cfg["domain_mean_quantiles"])
 
     summary_rows, per_month_tables = [], []
+    periods: dict[str, PeriodPredictions] = {}
     for split, split_name in SPLIT_NAMES.items():
         logger.info(
             f"Generating {eval_cfg['num_trajectories']} trajectories over the {split_name}"
@@ -173,14 +253,22 @@ def main(cfg: DictConfig) -> None:
         observations, month_indices, trajectories = compute_period_trajectories(
             model, splits[split], z, eval_cfg["batch_size"], device
         )
-        observations = observations * targets_std + targets_mean
-        for mode, mode_trajectories in trajectories.items():
+        period = PeriodPredictions(
+            observations=observations * targets_std + targets_mean,
+            trajectories={
+                mode: mode_trajectories * targets_std + targets_mean
+                for mode, mode_trajectories in trajectories.items()
+            },
+            months=[calendar.month_name[int(month) + 1] for month in month_indices],
+        )
+        periods[split_name] = period
+        for mode, mode_trajectories in period.trajectories.items():
             summary, per_month = compute_period_metrics(
-                observations,
-                mode_trajectories * targets_std + targets_mean,
+                period.observations,
+                mode_trajectories,
                 mask_2d,
-                tuple(eval_cfg["interval_quantiles"]),
-                tuple(eval_cfg["domain_mean_quantiles"]),
+                interval_quantiles,
+                domain_mean_quantiles,
             )
             summary_rows.append({"split": split_name, "mode": mode, **summary})
             per_month_tables.append(
@@ -188,8 +276,8 @@ def main(cfg: DictConfig) -> None:
                     {
                         "split": split_name,
                         "mode": mode,
-                        "step": np.arange(len(month_indices)),
-                        "month": [calendar.month_name[int(m) + 1] for m in month_indices],
+                        "step": np.arange(len(period.months)),
+                        "month": period.months,
                         **per_month,
                     }
                 )
@@ -199,9 +287,24 @@ def main(cfg: DictConfig) -> None:
     output_directory.mkdir(parents=True, exist_ok=True)
     summary_table = pd.DataFrame(summary_rows)
     summary_table.to_csv(output_directory / "summary.csv", index=False)
-    pd.concat(per_month_tables).to_csv(output_directory / "per_month.csv", index=False)
+    per_month_table = pd.concat(per_month_tables)
+    per_month_table.to_csv(output_directory / "per_month.csv", index=False)
     logger.info(f"Evaluation summary:\n{summary_table.round(4).to_string(index=False)}")
     logger.info(f"Saved the metrics to '{output_directory}'.")
+
+    if figures_cfg["save"]:
+        figures_directory = output_directory / "figures"
+        save_figures(
+            per_month_table,
+            periods,
+            mask_2d,
+            pixel,
+            interval_quantiles,
+            domain_mean_quantiles,
+            figures_directory,
+            figures_cfg["format"],
+        )
+        logger.info(f"Saved the figures to '{figures_directory}'.")
 
 
 if __name__ == "__main__":
