@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import torch
 from lightning import LightningModule
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 from tqdm import tqdm
 
 from swigan.datasets.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
@@ -59,11 +59,35 @@ def compute_trajectory_iterative(
 
 @hydra.main(config_path="../config", config_name="inference_swigan", version_base="1.3")
 def main(cfg: DictConfig) -> None:
-    """Train the model."""
+    """Generate SWI trajectories with a trained model."""
     dataset_cfg = cfg["dataset"]
     model_cfg = cfg["model"]
 
+    for path_key in ["checkpoint_path", "train_config_path", "train_dataset_statistics_path"]:
+        if not os.path.exists(model_cfg[path_key]):
+            raise ValueError(f"No file found at '{model_cfg[path_key]}' ({path_key}).")
+
+    # The input and target columns, the number of input steps and the loss come from the
+    # config the model was trained with.
+    train_cfg = OmegaConf.load(model_cfg["train_config_path"])
+    feature_columns = list(train_cfg["dataset"]["input_columns"])
+    target_column = train_cfg["dataset"]["target_column"]
+    num_input_steps = train_cfg["train"]["input_steps"]
+
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
+
+    # Load the model before the data so that a mismatch with the train config fails early.
+    logger.info(f"Loading the model from '{model_cfg['checkpoint_path']}'...")
+    model = TTTSWIGAN.load_from_checkpoint(
+        model_cfg["checkpoint_path"], map_location=device, loss_fn=train_cfg["train"]["loss_fn"]
+    )
+    if model.hparams.input_channels != len(feature_columns) + num_input_steps:
+        raise ValueError(
+            f"The train config at '{model_cfg['train_config_path']}' does not match the"
+            f" checkpoint: {len(feature_columns)} input columns + {num_input_steps} input"
+            f" steps instead of {model.hparams.input_channels} input channels."
+        )
+    model.statistics = np.load(model_cfg["train_dataset_statistics_path"])
 
     input_df: pd.DataFrame
     filepath = dataset_cfg["filepath"]
@@ -105,8 +129,6 @@ def main(cfg: DictConfig) -> None:
     starting_dataset, input_dataset = input_df.iloc[:idx], input_df.iloc[idx:]
 
     # Drop unnecessary columns
-    feature_columns = dataset_cfg["input_columns"]
-    target_column = dataset_cfg["target_column"]
     useful_columns = feature_columns + [
         "year",
         "month",
@@ -119,17 +141,6 @@ def main(cfg: DictConfig) -> None:
     input_dataset = input_dataset.drop(columns=columns_to_drop)
     starting_dataset = starting_dataset.drop(columns=columns_to_drop)
 
-    # Load the model from the checkpoint
-    if not os.path.exists(model_cfg["checkpoint_path"]):
-        raise ValueError(f"No checkpoints found at '{model_cfg['checkpoint_path']}'")
-
-    logger.info(f"Loading the model from '{model_cfg['checkpoint_path']}'...")
-    model = TTTSWIGAN.load_from_checkpoint(
-        model_cfg["checkpoint_path"], loss_fn="l1", device=device
-    )
-    train_dataset_statistics = np.load(model_cfg["train_dataset_statistics_path"])
-    model.statistics = train_dataset_statistics
-
     # Extract features
     map_height, map_width = model.hparams.input_map_dims
     feature_maps, _, timestamps, mask = dataframe_to_rasters(
@@ -140,7 +151,6 @@ def main(cfg: DictConfig) -> None:
     )
 
     # Extract initial target maps
-    num_input_steps = model.hparams.input_channels - len(feature_columns)
     starting_target_maps = starting_targets[-num_input_steps:].squeeze(
         1
     )  # the first targets are the initial ones

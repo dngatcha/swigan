@@ -13,7 +13,7 @@ import torch
 from lightning import Trainer
 from lightning.pytorch.callbacks import ModelCheckpoint
 from lightning.pytorch.loggers import TensorBoardLogger
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 from torch.utils.data import DataLoader
 
 from swigan.datasets.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
@@ -180,7 +180,10 @@ def main(cfg: DictConfig) -> None:
         ),
     ]
 
-    # Saving train dataset statistics
+    # Save the train config and the train dataset statistics: the inference needs both
+    # along with the checkpoint.
+    os.makedirs(save_dir, exist_ok=True)
+    OmegaConf.save(cfg, os.path.join(save_dir, "train_config.yaml"), resolve=True)
     np.savez(os.path.join(save_dir, "train_dataset_statistics"), **statistics)
 
     logger.info(f"Initializing Tensorboard logger at '{save_dir}/lightning_logs/version_0'")
