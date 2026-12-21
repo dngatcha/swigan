@@ -20,6 +20,7 @@ from swigan.datasets.preprocessing import dataframe_to_rasters, fill_all_missing
 from swigan.datasets.swi_dataset import build_train_val_test_datasets
 from swigan.engines.callbacks import RandomTimeStepMapCallback
 from swigan.engines.swigan_lit import TTTSWIGAN
+from swigan.models.utils import ModelFlavour
 
 logger = logging.getLogger(__file__)
 
@@ -30,6 +31,9 @@ def main(cfg: DictConfig) -> None:
     dataset_cfg = cfg["dataset"]
     train_cfg = cfg["train"]
     logging_cfg = cfg["logging"]
+
+    # Resolve the model flavour first so that a wrong name fails before loading the data.
+    model_flavour = ModelFlavour.from_name(train_cfg["model_flavour"])
 
     np.random.seed(train_cfg["seed"])
     torch.manual_seed(train_cfg["seed"])
@@ -125,8 +129,8 @@ def main(cfg: DictConfig) -> None:
             input_channels=len(feature_columns) + train_cfg["input_steps"],
             output_channels=1,
             input_map_dims=[map_height, map_width],
-            encoder_channels=train_cfg["encoder_channels"],
-            decoder_channels=train_cfg["decoder_channels"],
+            encoder_channels=model_flavour.encoder_channels,
+            decoder_channels=model_flavour.decoder_channels,
             timestamps_dim=train_cfg["timestamps_dim"],
             spatial_dropout=train_cfg["spatial_dropout"],
             apply_center_block=train_cfg["apply_center_block"],
