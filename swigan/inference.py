@@ -7,54 +7,15 @@ import hydra
 import numpy as np
 import pandas as pd
 import torch
-from lightning import LightningModule
 from omegaconf import DictConfig, OmegaConf
 from tqdm import tqdm
 
 from swigan.engines.swigan import SWIGAN
 from swigan.train import TRAIN_CONFIG_FILENAME, TRAIN_DATASET_STATISTICS_FILENAME
 from swigan.utils.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
+from swigan.utils.trajectories import compute_rollout_trajectories
 
 logger = logging.getLogger(__file__)
-
-
-def compute_trajectory_iterative(
-    model: LightningModule,
-    inputs_maps: torch.Tensor,
-    starting_target_maps: torch.Tensor,
-    input_timestamps: torch.Tensor,
-    mask: torch.Tensor,
-    z: torch.Tensor,
-    dtype: np.dtype,
-) -> np.ndarray:
-    """Predict iteratively n timestamps k timesteps at a time."""
-    target_maps = starting_target_maps.unsqueeze(0).repeat(len(z), 1, 1, 1)
-    outputs = []
-    with torch.no_grad():
-        for idx in range(0, len(inputs_maps)):
-            inputs = torch.cat(
-                [inputs_maps[idx].unsqueeze(0).repeat(len(z), 1, 1, 1), target_maps], dim=1
-            )
-            timestamps = input_timestamps[idx].unsqueeze(0).repeat(len(z))
-
-            current_output = model(
-                inputs.to(inputs_maps.device),
-                timestamps.to(inputs_maps.device),
-                mask.unsqueeze(0).to(inputs_maps.device),
-                z.to(inputs_maps.device),
-            )
-            target_maps = torch.cat([target_maps, current_output], dim=1)[:, 1:]
-            outputs.append(current_output.unsqueeze(1))
-
-    outputs = torch.cat(outputs, dim=1).detach().cpu().numpy()
-
-    # Unnormalize the predictions
-    mean_v, std_v = model.statistics["targets_mean"], model.statistics["targets_std"]
-    outputs = outputs * std_v + mean_v
-
-    # Apply the mask one final time
-    outputs = outputs * mask.cpu().numpy()
-    return outputs.astype(dtype)
 
 
 @hydra.main(config_path="../config", config_name="inference_swigan", version_base="1.3")
@@ -177,23 +138,30 @@ def main(cfg: DictConfig) -> None:
     # Compute the trajectories
     z = torch.randn(model_cfg["num_trajectories"], model.hparams.z_dim) * model_cfg["noise_std"]
 
+    feature_maps_tensor = torch.tensor(feature_maps * mask.squeeze(), device=device).float()
+    starting_target_maps_tensor = torch.tensor(
+        starting_target_maps * mask.squeeze(), device=device
+    ).float()
+    timestamps_tensor = torch.tensor(timestamps.squeeze(), device=device).long()
+    mask_tensor = torch.tensor(mask, device=device).float()
+    targets_mean, targets_std = model.statistics["targets_mean"], model.statistics["targets_std"]
+
     trajectories = []
     batch_size = model_cfg["num_trajectories_per_batch"]
     logger.info(f"Running inference for {model_cfg['num_trajectories']} trajectories...")
     for idx in tqdm(range(0, len(z), batch_size)):
         z_vec = z[idx : idx + batch_size].to(device)
-        traj = compute_trajectory_iterative(
+        traj = compute_rollout_trajectories(
             model=model,
-            inputs_maps=torch.tensor(feature_maps * mask.squeeze(), device=device).float(),
-            starting_target_maps=torch.tensor(
-                starting_target_maps * mask.squeeze(), device=device
-            ).float(),
-            input_timestamps=torch.tensor(timestamps.squeeze(), device=device).long(),
-            mask=torch.tensor(mask, device=device).float(),
+            feature_maps=feature_maps_tensor,
+            starting_target_maps=starting_target_maps_tensor,
+            timestamps=timestamps_tensor,
+            mask=mask_tensor,
             z=z_vec,
-            dtype=np.dtype(model_cfg["dtype"]),
         )
-        trajectories.append(traj)
+        # Unnormalize the predictions and apply the mask one final time
+        traj = (traj * targets_std + targets_mean) * mask_tensor.cpu().numpy()
+        trajectories.append(traj.astype(np.dtype(model_cfg["dtype"])))
 
     trajectories = np.concat(trajectories, axis=0)
     np.save(model_cfg["saving_path"], trajectories)
