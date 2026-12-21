@@ -19,7 +19,7 @@ from torch.utils.data import DataLoader
 from swigan.datasets.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
 from swigan.datasets.swi_dataset import build_train_val_test_datasets
 from swigan.engines.callbacks import RandomTimeStepMapCallback
-from swigan.engines.swigan_lit import SWIGAN
+from swigan.engines.swigan import SWIGAN
 from swigan.models.utils import ModelFlavour
 
 logger = logging.getLogger(__file__)

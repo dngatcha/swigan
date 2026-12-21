@@ -12,7 +12,7 @@ from omegaconf import DictConfig, OmegaConf
 from tqdm import tqdm
 
 from swigan.datasets.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
-from swigan.engines.swigan_lit import SWIGAN
+from swigan.engines.swigan import SWIGAN
 from swigan.train import TRAIN_CONFIG_FILENAME, TRAIN_DATASET_STATISTICS_FILENAME
 
 logger = logging.getLogger(__file__)
