@@ -94,6 +94,7 @@ def main(cfg: DictConfig) -> None:
     model = TTTSWIGAN.load_from_checkpoint(
         checkpoint_path, map_location=device, loss_fn=train_cfg["train"]["loss_fn"]
     )
+    model.eval()
     if model.hparams.input_channels != len(feature_columns) + num_input_steps:
         raise ValueError(
             f"The train config at '{train_config_path}' does not match the checkpoint:"
