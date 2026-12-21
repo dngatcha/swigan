@@ -126,8 +126,6 @@ def main(cfg: DictConfig) -> None:
         model = TTTSWIGAN.load_from_checkpoint(
             train_cfg["checkpoint_path"], loss_fn=train_cfg["loss_fn"]
         )
-        if model.input_statistics is None:
-            model.input_statistics = statistics
     else:
         model = TTTSWIGAN(
             input_channels=len(feature_columns) + train_cfg["input_steps"],
@@ -151,8 +149,8 @@ def main(cfg: DictConfig) -> None:
             max_epochs=train_cfg["num_epochs"],
             min_lr=train_cfg["end_lr"],
         )
-        # Save the input_statistics
-        model.input_statistics = statistics
+    # The checkpoint doesn't contain the statistics: set them in both cases.
+    model.input_statistics = statistics
 
     # Define callbacks
     time_str = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
