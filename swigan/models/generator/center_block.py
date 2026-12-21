@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from torch import nn
 
-from modules.base_conv_blocks import single_conv_block
+from swigan.models.base_conv_blocks import single_conv_block
 
 
 class CenterBlock(nn.Sequential):

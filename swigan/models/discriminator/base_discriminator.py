@@ -5,9 +5,9 @@ from __future__ import annotations
 import torch
 from torch import nn
 
-from modules.base_conv_blocks import single_discriminator_conv_block
-from modules.discriminator.minibatch_discrimination import MiniBatchDiscrimination
-from modules.utils import glorot_init
+from swigan.models.base_conv_blocks import single_discriminator_conv_block
+from swigan.models.discriminator.minibatch_discrimination import MiniBatchDiscrimination
+from swigan.models.utils import glorot_init
 
 
 class BaseDiscriminator(nn.Module):
