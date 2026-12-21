@@ -148,6 +148,66 @@ def select_pixel(mask: np.ndarray, pixel: Sequence[int] | None, seed: int) -> tu
     return row, col
 
 
+def load_model_and_datasets(
+    checkpoint_path: Path, dataset_filepath: str | None, device: str
+) -> tuple[SWIGAN, dict[str, SWIDataset], dict[str, np.ndarray], np.ndarray]:
+    """Load a checkpoint and rebuild the datasets of the periods it was trained on.
+
+    The split is chronological and fixed by the ratios of the train config, so this
+    rebuilds the training's periods.
+
+    Args:
+        checkpoint_path: The checkpoint, next to the train config and the train dataset
+            statistics saved by the training.
+        dataset_filepath: The dataset the model was trained on. None reads the filepath
+            of the train config.
+        device: The device of the model.
+
+    Returns:
+    -------
+        The model in eval mode, the train, validation and test datasets, the saved train
+        dataset statistics and the boolean mask of shape (height, width).
+
+    Raises:
+    ------
+        ValueError: If the dataset isn't the one the model was trained on.
+
+    """
+    train_config_path, statistics_path = find_training_files(checkpoint_path)
+    train_cfg = OmegaConf.load(train_config_path)
+    saved_statistics = dict(np.load(statistics_path))
+
+    dataset_cfg = train_cfg["dataset"]
+    if dataset_filepath:
+        dataset_cfg["filepath"] = dataset_filepath
+
+    logger.info(f"Loading the model from '{checkpoint_path}'...")
+    model = SWIGAN.load_from_checkpoint(
+        checkpoint_path, map_location=device, loss_fn=train_cfg["train"]["loss_fn"]
+    )
+    model.eval()
+
+    logger.info(f"Loading the dataset from '{dataset_cfg['filepath']}'...")
+    feature_maps, targets, timestamps, mask = load_dataset_rasters(dataset_cfg)
+    splits, statistics = build_train_val_test_datasets(
+        input_maps=feature_maps,
+        target_maps=targets,
+        timesteps=timestamps,
+        mask=mask,
+        train_ratio=train_cfg["train"]["train_ratio"],
+        val_ratio=train_cfg["train"]["val_ratio"],
+        num_input_steps=train_cfg["train"]["input_steps"],
+    )
+    for key, value in statistics.items():
+        if not np.allclose(value, saved_statistics[key]):
+            raise ValueError(
+                f"The train dataset statistics of '{dataset_cfg['filepath']}' differ from the"
+                f" ones saved with the checkpoint ({key}): it isn't the dataset the model was"
+                " trained on."
+            )
+    return model, splits, saved_statistics, mask.squeeze().astype(bool)
+
+
 def save_figures(
     per_month: pd.DataFrame,
     periods: dict[str, PeriodPredictions],
@@ -197,48 +257,15 @@ def main(cfg: DictConfig) -> None:
     eval_cfg = cfg["evaluation"]
     figures_cfg = cfg["figures"]
 
-    checkpoint_path = Path(model_cfg["checkpoint_path"])
-    train_config_path, statistics_path = find_training_files(checkpoint_path)
-    train_cfg = OmegaConf.load(train_config_path)
-    saved_statistics = np.load(statistics_path)
-
-    dataset_cfg = train_cfg["dataset"]
-    if cfg["dataset"]["filepath"]:
-        dataset_cfg["filepath"] = cfg["dataset"]["filepath"]
-
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
-
-    logger.info(f"Loading the model from '{checkpoint_path}'...")
-    model = SWIGAN.load_from_checkpoint(
-        checkpoint_path, map_location=device, loss_fn=train_cfg["train"]["loss_fn"]
+    model, splits, saved_statistics, mask_2d = load_model_and_datasets(
+        Path(model_cfg["checkpoint_path"]), cfg["dataset"]["filepath"], device
     )
-    model.eval()
-
-    # The split is chronological and fixed by the ratios: this rebuilds the training's periods.
-    logger.info(f"Loading the dataset from '{dataset_cfg['filepath']}'...")
-    feature_maps, targets, timestamps, mask = load_dataset_rasters(dataset_cfg)
-    splits, statistics = build_train_val_test_datasets(
-        input_maps=feature_maps,
-        target_maps=targets,
-        timesteps=timestamps,
-        mask=mask,
-        train_ratio=train_cfg["train"]["train_ratio"],
-        val_ratio=train_cfg["train"]["val_ratio"],
-        num_input_steps=train_cfg["train"]["input_steps"],
-    )
-    for key, value in statistics.items():
-        if not np.allclose(value, saved_statistics[key]):
-            raise ValueError(
-                f"The train dataset statistics of '{dataset_cfg['filepath']}' differ from the"
-                f" ones saved with the checkpoint ({key}): it isn't the dataset the model was"
-                " trained on."
-            )
 
     torch.manual_seed(eval_cfg["seed"])
     z = torch.randn(eval_cfg["num_trajectories"], model.hparams.z_dim) * eval_cfg["noise_std"]
     targets_mean = saved_statistics["targets_mean"].squeeze()
     targets_std = saved_statistics["targets_std"].squeeze()
-    mask_2d = mask.squeeze().astype(bool)
     pixel = select_pixel(mask_2d, figures_cfg["pixel"], eval_cfg["seed"])
     interval_quantiles = tuple(eval_cfg["interval_quantiles"])
     domain_mean_quantiles = tuple(eval_cfg["domain_mean_quantiles"])
