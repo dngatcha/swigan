@@ -5,7 +5,7 @@ from __future__ import annotations
 import torch
 from torch import nn
 
-from swigan.models.utils import single_conv3d_block
+from swigan.models.base_conv_blocks import single_conv3d_block
 
 
 class TemporalDiscriminator(nn.Module):
@@ -50,7 +50,7 @@ class TemporalDiscriminator(nn.Module):
 
         Returns:
         -------
-            A tensor of shape (batch_size, seq_len, 1)
+            A tensor of shape (batch_size, 1)
 
         """
         out = self.conv1(inputs.transpose(1, 2))
