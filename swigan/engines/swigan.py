@@ -55,22 +55,16 @@ class SWIGAN(LightningModule):
             output_channels: Number of output channels of the predicted maps.
             input_map_dims: A tuple (H, W) specifying the height and width of the
                 input maps.
-            temporal_dims: The dimension of the time vectors.
             encoder_channels: The output channels of the convolution blocks
                 for the frame encoder.
             decoder_channels: The output channels of the convolution blocks
                 for the frame decoder.
             timestamps_dim: Number of dimensions of the timestamps vector.
                 Encoded using nn.Embedding.
-            latent_code_dim: The output dimension of the frame and temporal encoders.
             spatial_dropout: The dropout rate to apply after each convolutional block.
             apply_center_block: Whether to apply the center block at the end of the frame
                 encoding.
-            z_dim: The input dimension of the noise vector and the output dimension of the
-                temporal decoder.
-            num_temporal_layers: The number of layers in the temporal encoder/decoder.
-            rnn_cell_type: Either 'gru' or 'lstm'.
-            bidirectional: Whether to use a bidirectional LSTM for the temporal encoder/decoder.
+            z_dim: The dimension of the noise vector.
             lr: Learning rate.
             weight_decay: The weight decay.
             loss_fn: The loss function to apply as an added pixel reconstruction term.
@@ -150,8 +144,7 @@ class SWIGAN(LightningModule):
             timesteps: The output timestamps vectors. Of shape
                 (batch_size, output_length, temporal_dims).
             critic_type: Whether the gradient penalty is applied to the
-                patchGAN critic or the frame critic or the temporal critic.
-                Must be one of "patch", "frame", "temporal"
+                patchGAN critic or the frame critic. Must be one of "patch", "frame".
             alpha: The interpolation factor.
 
         Returns:
