@@ -216,7 +216,7 @@ swigan/
 
 ## Contributing
 
-Contributions are welcome. To set up the environment and the git hooks:
+To set up the environment and the git hooks:
 
 ```bash
 uv sync --extra dev
