@@ -5,7 +5,7 @@ from __future__ import annotations
 import torch
 from torch import nn
 
-from modules.utils import single_conv3d_block
+from swigan.models.utils import single_conv3d_block
 
 
 class TemporalDiscriminator(nn.Module):

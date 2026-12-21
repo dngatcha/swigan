@@ -16,10 +16,10 @@ from lightning.pytorch.loggers import TensorBoardLogger
 from omegaconf import DictConfig
 from torch.utils.data import DataLoader
 
+from swigan.datasets.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
+from swigan.datasets.swi_dataset import build_train_val_test_datasets
+from swigan.engines.callbacks import RandomTimeStepMapCallback
 from swigan.engines.swigan_lit import TTTSWIGAN
-from utils.callbacks import RandomTimeStepMapCallback
-from utils.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
-from utils.swi_dataset import build_train_val_test_datasets
 
 logger = logging.getLogger(__file__)
 

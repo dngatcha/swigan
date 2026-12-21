@@ -11,11 +11,11 @@ from torch import autograd, nn
 from torchvision.transforms import v2 as v2_transforms
 from torchvision.transforms.functional import center_crop
 
-from modules.diff_augment import DiffAugment
-from modules.discriminator.base_discriminator import BaseDiscriminator
-from modules.discriminator.frame_discriminator import FrameDiscriminator
-from modules.discriminator.patch_gan_discriminator import PatchGANDiscriminator
-from modules.generator.unet_generator import UNetGenerator
+from swigan.models.diff_augment import DiffAugment
+from swigan.models.discriminator.base_discriminator import BaseDiscriminator
+from swigan.models.discriminator.frame_discriminator import FrameDiscriminator
+from swigan.models.discriminator.patch_gan_discriminator import PatchGANDiscriminator
+from swigan.models.generator.unet_generator import UNetGenerator
 
 
 class TTTSWIGAN(LightningModule):

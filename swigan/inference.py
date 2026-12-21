@@ -12,8 +12,8 @@ from lightning import LightningModule
 from omegaconf import DictConfig
 from tqdm import tqdm
 
+from swigan.datasets.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
 from swigan.engines.swigan_lit import TTTSWIGAN
-from utils.preprocessing import dataframe_to_rasters, fill_all_missing_pixels
 
 logger = logging.getLogger(__file__)
 

@@ -7,10 +7,10 @@ import torch
 from torch import nn
 from torchvision.ops import stochastic_depth
 
-from modules.base_conv_blocks import single_conv_block
-from modules.generator.center_block import CenterBlock
-from modules.scse import SCSEModule
-from modules.utils import glorot_init
+from swigan.models.base_conv_blocks import single_conv_block
+from swigan.models.generator.center_block import CenterBlock
+from swigan.models.scse import SCSEModule
+from swigan.models.utils import glorot_init
 
 
 class UNetEncoderBlock(nn.Module):

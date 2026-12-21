@@ -3,8 +3,8 @@
 import torch
 from torch import nn
 
-from modules.generator.unet_frame_decoder import UNetFrameDecoder
-from modules.generator.unet_frame_encoder import UNetFrameEncoder
+from swigan.models.generator.unet_frame_decoder import UNetFrameDecoder
+from swigan.models.generator.unet_frame_encoder import UNetFrameEncoder
 
 
 class UNetGenerator(nn.Module):
