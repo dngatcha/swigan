@@ -1,10 +1,17 @@
 """Shared fixtures of the tests."""
 
 from collections.abc import Callable, Sequence
+from typing import Any
 
 import numpy as np
 import pandas as pd
 import pytest
+import torch
+
+from swigan.engines.swigan import SWIGAN
+from swigan.models.utils import ModelFlavour
+
+MAP_DIMS = (37, 44)
 
 
 def _make_dataframe(
@@ -31,6 +38,51 @@ def _make_dataframe(
     return pd.DataFrame(rows).sample(frac=1.0, random_state=seed).reset_index(drop=True)
 
 
+def _make_model(**overrides: Any) -> SWIGAN:
+    flavour = ModelFlavour.Small
+    arguments: dict[str, Any] = {
+        "input_channels": 5,
+        "output_channels": 1,
+        "input_map_dims": list(MAP_DIMS),
+        "encoder_channels": flavour.encoder_channels,
+        "decoder_channels": flavour.decoder_channels,
+        "timestamps_dim": 5,
+        "spatial_dropout": 0.0,
+        "apply_center_block": True,
+        "z_dim": 8,
+        "lr": 1e-4,
+        "weight_decay": 0.1,
+        "loss_fn": "l1",
+        "optim": torch.optim.AdamW,
+        "normalization": "batchnorm",
+        "max_epochs": 10,
+        "min_lr": 1e-7,
+    }
+    model = SWIGAN(**(arguments | overrides))
+    model.input_statistics = {
+        "targets_mean": np.full((1, 1, 1, 1), 0.6, dtype=np.float32),
+        "targets_std": np.full((1, 1, 1, 1), 0.3, dtype=np.float32),
+    }
+    return model
+
+
+def _make_batch(model: SWIGAN, batch_size: int = 4) -> dict[str, torch.Tensor]:
+    mask = torch.ones(batch_size, 1, *MAP_DIMS)
+    mask[:, :, :6, :8] = 0.0
+    return {
+        "input_maps": torch.randn(batch_size, model.hparams.input_channels, *MAP_DIMS) * mask,
+        "target_maps": torch.randn(batch_size, 1, *MAP_DIMS) * mask,
+        "timestamps": torch.arange(batch_size) % 12,
+        "mask": mask,
+    }
+
+
+@pytest.fixture(autouse=True)
+def _seed() -> None:
+    np.random.seed(0)
+    torch.manual_seed(0)
+
+
 @pytest.fixture
 def region() -> np.ndarray:
     """A 3x4 grid whose region of interest misses two corners."""
@@ -48,3 +100,19 @@ def make_dataframe() -> Callable[..., pd.DataFrame]:
     can be checked in the rasters. The rows of the grid follow increasing y.
     """
     return _make_dataframe
+
+
+@pytest.fixture
+def make_model() -> Callable[..., SWIGAN]:
+    """Build a small SWIGAN for 37x44 maps, with 5 input channels and a noise of size 8.
+
+    Keyword arguments override those of the model. The targets' statistics are set, with a
+    mean of 0.6 and a std of 0.3.
+    """
+    return _make_model
+
+
+@pytest.fixture
+def make_batch() -> Callable[..., dict[str, torch.Tensor]]:
+    """Build a random standardized batch for a model, masked on its top-left corner."""
+    return _make_batch

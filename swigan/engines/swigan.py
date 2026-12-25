@@ -621,9 +621,12 @@ class SWIGAN(LightningModule):
         scheduler_critic.step()
 
     def configure_optimizers(self) -> tuple[list[torch.optim.Optimizer], list[Any]]:
-        """Configure the optimizers."""
+        """Configure the optimizers.
+
+        The generator optimizer also trains the embedding of the months.
+        """
         optimizer_generator = self.hparams.optim(
-            self.generator.parameters(),
+            list(self.generator.parameters()) + list(self.timestamps_embedding.parameters()),
             lr=self.hparams.lr,
             weight_decay=self.hparams.weight_decay,
             betas=(0.5, 0.999),
