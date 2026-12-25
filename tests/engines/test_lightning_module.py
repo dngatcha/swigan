@@ -171,7 +171,8 @@ def test_optimizers_split_the_generator_and_the_critics(make_model: MakeModel) -
         return {id(p) for group in optimizer.param_groups for p in group["params"]}
 
     critics = [model.base_critic, model.patch_critic, model.frame_critic]
-    assert parameter_ids(optimizer_generator) == {id(p) for p in model.generator.parameters()}
+    generator_parameters = [*model.generator.parameters(), model.timestamps_embedding.weight]
+    assert parameter_ids(optimizer_generator) == {id(p) for p in generator_parameters}
     assert parameter_ids(optimizer_critic) == {
         id(p) for critic in critics for p in critic.parameters()
     }
@@ -206,7 +207,13 @@ def test_training_step_updates_the_generator_and_the_critics(
     trainer.fit(model, DataLoader(samples[:4], batch_size=4), DataLoader(samples[4:], batch_size=4))
 
     changed = {name for name, p in model.named_parameters() if not torch.equal(p, before[name])}
-    for prefix in ["generator.", "base_critic.", "patch_critic.", "frame_critic."]:
+    for prefix in [
+        "generator.",
+        "timestamps_embedding.",
+        "base_critic.",
+        "patch_critic.",
+        "frame_critic.",
+    ]:
         assert any(name.startswith(prefix) for name in changed), prefix
     assert all(torch.isfinite(p).all() for p in model.parameters())
     for scheduler in model.lr_schedulers():
