@@ -105,10 +105,22 @@ def main(cfg: DictConfig) -> None:
     # Extract features
     map_height, map_width = model.hparams.input_map_dims
     feature_maps, _, timestamps, mask = dataframe_to_rasters(
-        input_dataset, target_column, feature_columns, map_height, map_width
+        input_dataset,
+        target_column,
+        feature_columns,
+        map_height,
+        map_width,
+        x_dim_col=x_dim_col,
+        y_dim_col=y_dim_col,
     )
     _, starting_targets, _, _ = dataframe_to_rasters(
-        starting_dataset, target_column, feature_columns, map_height, map_width
+        starting_dataset,
+        target_column,
+        feature_columns,
+        map_height,
+        map_width,
+        x_dim_col=x_dim_col,
+        y_dim_col=y_dim_col,
     )
 
     # Extract initial target maps
