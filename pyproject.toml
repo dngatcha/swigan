@@ -43,6 +43,10 @@ dev = [
   "ipykernel >= 6.29.0"
 ]
 
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+testpaths = ["tests"]
+
 [tool.ruff]
 line-length = 100
 show-fixes = true
@@ -67,6 +71,7 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F403"]
+"tests/**" = ["D"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
