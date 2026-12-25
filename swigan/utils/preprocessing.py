@@ -202,5 +202,11 @@ def load_dataset_rasters(
     # Extract features and targets
     map_height, map_width = ast.literal_eval(dataset_cfg["map_dimensions"])
     return dataframe_to_rasters(
-        input_df, dataset_cfg["target_column"], feature_columns, map_height, map_width
+        input_df,
+        dataset_cfg["target_column"],
+        feature_columns,
+        map_height,
+        map_width,
+        x_dim_col=x_dim_col,
+        y_dim_col=y_dim_col,
     )

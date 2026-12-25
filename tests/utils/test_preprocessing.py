@@ -135,11 +135,6 @@ def test_loading_builds_the_rasters_and_the_mask(
     np.testing.assert_array_equal(timestamps[:, 0], np.tile(np.arange(12), 2))
 
 
-@pytest.mark.xfail(
-    reason="load_dataset_rasters doesn't pass the coordinate columns to dataframe_to_rasters",
-    raises=KeyError,
-    strict=True,
-)
 def test_loading_uses_the_configured_coordinate_columns(
     make_dataframe: Callable[..., pd.DataFrame], region: np.ndarray, tmp_path: Path
 ) -> None:
