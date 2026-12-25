@@ -229,7 +229,9 @@ uv run pre-commit install
 3. Before each commit, the hooks run ruff (lint, Google-style docstrings, lines of at most 100
    characters), ruff-format, mypy and prettier. To run them on the whole repository:
    `uv run pre-commit run --all-files`.
-4. Open a pull request against `main`. Describe the change and how you checked it, e.g. with a short
+4. Run the tests with `uv run pytest`, and add tests for the code you change. They're in `tests/`,
+   which follows the layout of the package. `uv run pytest --cov=swigan` also reports the coverage.
+5. Open a pull request against `main`. Describe the change and how you checked it, e.g. with a short
    training run or the evaluation of a checkpoint.
 
 ## Citation
