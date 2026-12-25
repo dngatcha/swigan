@@ -231,6 +231,7 @@ uv run pre-commit install
    `uv run pre-commit run --all-files`.
 4. Run the tests with `uv run pytest`, and add tests for the code you change. They're in `tests/`,
    which follows the layout of the package. `uv run pytest --cov=swigan` also reports the coverage.
+   The end-to-end tests of the scripts are marked `slow`: `uv run pytest -m "not slow"` skips them.
 5. Open a pull request against `main`. Describe the change and how you checked it, e.g. with a short
    training run or the evaluation of a checkpoint.
 

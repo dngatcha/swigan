@@ -63,6 +63,43 @@ def test_rasters_place_each_value_at_its_month_and_pixel(
     np.testing.assert_array_equal(timestamps[:, 0], np.tile(np.arange(12), 2))
 
 
+def _end_in_june_2001(dataframe: pd.DataFrame) -> pd.DataFrame:
+    return dataframe[(dataframe["year"] == 2000) | (dataframe["month"] <= 6)]
+
+
+def _miss_a_pixel_in_december_2001(dataframe: pd.DataFrame) -> pd.DataFrame:
+    december = dataframe.index[(dataframe["year"] == 2001) & (dataframe["month"] == 12)]
+    return dataframe.drop(december[:1])
+
+
+@pytest.mark.xfail(
+    raises=ValueError,
+    strict=True,
+    reason="The mask is read from the last year and month of the loop, which may be missing.",
+)
+@pytest.mark.parametrize(
+    ("cut", "expected_timestamps"),
+    [
+        (_end_in_june_2001, np.r_[np.arange(12), np.arange(6)]),
+        (_miss_a_pixel_in_december_2001, np.r_[np.arange(12), np.arange(11)]),
+    ],
+)
+def test_rasters_read_the_mask_of_a_complete_month(
+    make_dataframe: Callable[..., pd.DataFrame],
+    cut: Callable[[pd.DataFrame], pd.DataFrame],
+    expected_timestamps: np.ndarray,
+) -> None:
+    dataframe = make_dataframe(FULL_GRID)
+    dataframe["mask"] = 1.0
+
+    _, _, timestamps, mask = dataframe_to_rasters(
+        cut(dataframe), "swi", ["tas", "pr"], HEIGHT, WIDTH
+    )
+
+    np.testing.assert_array_equal(timestamps[:, 0], expected_timestamps)
+    np.testing.assert_array_equal(mask, np.ones((1, HEIGHT, WIDTH)))
+
+
 def test_rasters_skip_the_months_with_missing_pixels(
     make_dataframe: Callable[..., pd.DataFrame],
 ) -> None:

@@ -112,7 +112,7 @@ def region() -> np.ndarray:
     return region
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def make_dataframe() -> Callable[..., pd.DataFrame]:
     """Build a dataset with one row per pixel of a region and month, in random order.
 

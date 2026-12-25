@@ -45,6 +45,7 @@ dev = [
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib"
+markers = ["slow: runs the training, evaluation and inference scripts end to end"]
 testpaths = ["tests"]
 
 [tool.ruff]
