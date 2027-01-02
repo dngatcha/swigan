@@ -47,7 +47,7 @@ ones.
 The project needs Python 3.11 or 3.12. It's managed with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-git clone https://github.com/dngatcha/swigan.git
+git clone https://github.com/dnkameni/SwiGAN.git
 cd swigan
 uv sync                 # to use the model
 uv sync --extra dev     # to contribute or run the SHAP notebook
