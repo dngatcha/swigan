@@ -37,7 +37,7 @@ a month from:
 The generator is a U-Net with residual blocks, scSE attention and noise injection. Two critics,
 which share their first layers, score the generated maps: a PatchGAN critic on patches and a frame
 critic on whole maps. The generator's loss adds an L1 reconstruction term and a feature matching
-term to the Wasserstein loss.
+term to the Wasserstein loss. The weights of the trained models which can be used for inference are available in the `train_data_and_model_swigan` folder of the repository (https://doi.org/10.5281/zenodo.25695410).
 
 A trajectory starts from observed SWI maps. Each predicted month then becomes an input of the next
 ones.
@@ -64,7 +64,7 @@ recommended for training.
 
 ## Input data
 
-The datasets aren't distributed with this repository. The dataset used to train the SwiGAN model is available in the `train_data_and_model_swigan` folder of the repository (https://doi.org/10.5281/zenodo.25695410). A detailed description of the contents of this folder is provided in the repository's README file. The paper uses SWI maps produced by
+The datasets aren't distributed with this repository. The dataset used to train the SwiGAN model as well as the train configuration file and the train dataset statistics are available in the `train_data_and_model_swigan` folder of the repository (https://doi.org/10.5281/zenodo.25695410). A detailed description of the contents of this folder is provided in the repository's README file. The paper uses SWI maps produced by
 Météo-France over the Grand Est region of France, on an 8 km grid of 37 × 44 pixels.
 
 A dataset is a CSV, TSV or Parquet file with one row per pixel and month, and these columns:
@@ -171,6 +171,8 @@ uv run python -m swigan.inference \
     dataset.starting_year=2025 dataset.starting_month=1 \
     model.num_trajectories=1000
 ```
+
+The weights of the trained models which can be used for inference are available in the `train_data_and_model_swigan` folder of the repository (https://doi.org/10.5281/zenodo.25695410). This folder also contains the training dataset. The inference datasets for scenarios RCP 4.5 and RCP 8.5 are found in the folder `analysis_data_swigan/raw/swi` of the same repository. 
 
 The settings are in [config/inference_swigan.yaml](config/inference_swigan.yaml). The input file has
 the format of the training dataset. The input columns, the target column and the number of input
